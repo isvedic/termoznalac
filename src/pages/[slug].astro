@@ -11,7 +11,7 @@ const { post } = Astro.props as { post: Post };
 const { Content } = await render(post);
 const { title, description, date, updated, tags, draft } = post.data;
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description} article={{ published: date, modified: updated, tags }}>
   <article class="wrap">
     <header class="post-head">
       <p class="meta">
