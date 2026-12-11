@@ -2,12 +2,12 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-interface Props { title?: string; description?: string; article?: { published: Date; modified?: Date; tags?: string[] }; }
-const { title, description, article } = Astro.props;
+interface Props { title?: string; description?: string; article?: { published: Date; modified?: Date; tags?: string[] }; image?: string; }
+const { title, description, article, image } = Astro.props;
 ---
 <!doctype html>
 <html lang="hr">
-  <head><BaseHead title={title} description={description} article={article} /></head>
+  <head><BaseHead title={title} description={description} article={article} image={image} /></head>
   <body>
     <Header />
     <main><slot /></main>

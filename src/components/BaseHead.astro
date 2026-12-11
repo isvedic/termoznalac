@@ -6,11 +6,13 @@ interface Props {
   description?: string;
   // za postove: datum objave/izmjene i oznake -> og:type article + JSON-LD BlogPosting
   article?: { published: Date; modified?: Date; tags?: string[] };
+  image?: string; // putanja slike za dijeljenje, npr. /og/slug.png
 }
-const { title, description = SITE_DESCRIPTION, article } = Astro.props;
-const ogImage = new URL('/og-default.png', Astro.site);
+const { title, description = SITE_DESCRIPTION, article, image } = Astro.props;
+const ogImage = new URL(image ?? '/og-default.png', Astro.site);
+const logo = new URL('/og-default.png', Astro.site);
 const siteUrl = new URL('/', Astro.site).href;
-const publisher = { '@type': 'Organization', name: SITE_TITLE, url: siteUrl, logo: { '@type': 'ImageObject', url: ogImage.href } };
+const publisher = { '@type': 'Organization', name: SITE_TITLE, url: siteUrl, logo: { '@type': 'ImageObject', url: logo.href } };
 const fullTitle = title ? `${title} · ${SITE_TITLE}` : `${SITE_TITLE} – za bolje grijanje`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
