@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator učina radijatora · TermoZnalac</title>
+<style>
+  :root { --ink:#1f1c18; --ink2:#5a544b; --rule:#e2dccf; --bg:#fff; --soft:#f7f4ee; --warm:#d4501c; --ok:#2e7d4f; --cold:#2f6fb3;
+    --mono:ui-monospace, Menlo, Consolas, monospace; --sans:system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font:15px/1.45 var(--sans); color:var(--ink); background:var(--bg); }
+  h3 { font:600 13px var(--mono); text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); margin:18px 0 8px; }
+  h3:first-child { margin-top:0; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:24px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .row { display:flex; gap:14px; flex-wrap:wrap; }
+  .row label { flex:1 1 150px; font-size:13px; color:var(--ink2); }
+  input, select { font:14px var(--mono); padding:4px 6px; border:1px solid var(--rule); border-radius:4px; background:#fff; color:var(--ink); }
+  .row label input[type=number] { display:block; margin-top:3px; width:110px; text-align:right; }
+  .slider { margin-top:4px; }
+  .slider label { display:flex; justify-content:space-between; font-size:13px; color:var(--ink2); }
+  .slider b { font:600 14px var(--mono); color:var(--ink); }
+  input[type=range] { width:100%; accent-color:var(--warm); padding:0; border:0; }
+  .em { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid var(--rule); }
+  .em .kind { font:600 11px var(--mono); color:var(--ink2); width:86px; text-transform:uppercase; }
+  .em input[type=number] { width:76px; text-align:right; }
+  .em .lbl { font-size:12px; color:var(--ink2); }
+  .em .w { margin-left:auto; font:13px var(--mono); white-space:nowrap; }
+  .del { border:0; background:none; color:var(--ink2); cursor:pointer; font-size:16px; padding:0 4px; }
+  .adds { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .add { font:13px var(--mono); border:1px dashed var(--rule); background:none; padding:5px 10px; border-radius:4px; cursor:pointer; color:var(--ink2); }
+  .add:hover, .del:hover { color:var(--warm); }
+  .card { background:var(--soft); border:1px solid var(--rule); border-radius:8px; padding:16px; position:sticky; top:12px; }
+  .thermal { height:3px; background:linear-gradient(90deg,#2f6fb3,#5aa0c8,#e8c547,#e8833a,#c93c1a); border-radius:2px; margin-bottom:12px; }
+  .sub { font:13px var(--mono); color:var(--ink2); }
+  .big { font:600 38px/1 var(--mono); margin:4px 0 2px; }
+  .big small { font-size:18px; color:var(--ink2); }
+  .verdict { margin:12px 0 4px; padding:8px 10px; border-radius:6px; font-size:14px; }
+  .verdict.ok { background:#e5f2ea; color:var(--ok); }
+  .verdict.no { background:#fbe6dc; color:var(--warm); }
+  .kv { display:flex; justify-content:space-between; font:13px var(--mono); padding:4px 0; border-bottom:1px solid var(--rule); }
+  table { width:100%; border-collapse:collapse; margin-top:6px; }
+  th, td { font:12.5px var(--mono); padding:5px 6px; border-bottom:1px solid var(--rule); text-align:right; }
+  th { font-weight:500; color:var(--ink2); font-size:11px; }
+  tr.hit td { background:#fdf0e8; }
+  td .bar { display:inline-block; height:7px; background:var(--warm); border-radius:3px; vertical-align:middle; }
+  .note { font-size:12px; color:var(--ink2); margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div>
+    <h3>Uvjeti</h3>
+    <div class="row">
+      <label>Temperatura prostora (°C)<input id="ts" type="number" value="22" step="0.5"></label>
+      <label>Razlika polaz − povrat (K)<input id="dtw" type="number" value="5" step="0.5" min="1" max="20"></label>
+      <label>Potrebna snaga (kW)<input id="qd" type="number" value="5" step="0.1" min="0"></label>
+    </div>
+    <div class="slider">
+      <label><span>Polazna temperatura</span><b id="tfv">40 °C</b></label>
+      <input id="tf" type="range" min="30" max="70" step="1" value="40">
+    </div>
+
+    <h3>Ogrjevna tijela</h3>
+    <div id="ems"></div>
+    <div class="adds">
+      <button class="add" data-add="a">+ aluminijski</button>
+      <button class="add" data-add="p">+ pločasti</button>
+      <button class="add" data-add="b">+ kupaonski</button>
+    </div>
+
+    <h3>Učin po polaznoj temperaturi</h3>
+    <table>
+      <thead><tr><th>Polaz</th><th>Povrat</th><th>Δt</th><th>Učin kW</th><th style="width:40%"></th></tr></thead>
+      <tbody id="tbl"></tbody>
+    </table>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="thermal"></div>
+      <div class="sub" id="cap">Učin pri polazu</div>
+      <div class="big" id="q">–</div>
+      <div class="verdict" id="verdict">–</div>
+      <div class="kv"><span>Potreban polaz</span><b id="need">–</b></div>
+      <div class="kv"><span>Nazivni učin (Δt 50 K)</span><b id="nom">–</b></div>
+      <div class="kv"><span>Srednja temp. vode</span><b id="tm">–</b></div>
+      <p class="note">Učin po EN 442: Q = Q₅₀ · (Δt/50)ⁿ, gdje je Δt srednja temperatura vode minus temperatura prostora. Aluminijski: katalog Lipovica, po članku. Pločasti: prosjek Purmo Ventil Compact M i Vaillant vaiRAD, razmjerno duljini. Kupaonski: Vogel&amp;Noot Della. Pretpostavlja se izbalansiran sustav.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALU=[['Orion 350',.5313,1.3083],['Orion 500',.7318,1.3194],['Orion 600',.7917,1.3316],['Solar 350',.5631,1.2903],['Solar 500',.7199,1.2994],['Solar 600',.7921,1.3085],['Solar 700',.8504,1.3213],['Plano 350',.5667,1.2845],['Plano 500',.6283,1.3262],['Plano 600',.7582,1.3043],['Plano 700',.7996,1.3213],['Ekonomik 285',.3445,1.3551]];
+const PANEL={11:{300:[541.4,1.2981],400:[693.3,1.3141],500:[845.1,1.3302],600:[981.1,1.3315],900:[1351.4,1.3316]},21:{300:[755.4,1.2803],400:[960.7,1.3048],500:[1166.1,1.3293],600:[1345.0,1.3344],900:[1842.8,1.3404]},22:{300:[1002.9,1.3142],400:[1315.0,1.3272],500:[1510.5,1.3327],600:[1746.7,1.3432],900:[2408.3,1.3582]},33:{300:[1421.1,1.3173],400:[1719.9,1.3272],500:[2018.7,1.3371],600:[2441.3,1.3447],900:[3326.6,1.3597]}};
+const BATH=[['700 × 400',286,1.239],['700 × 500',343,1.170],['700 × 600',404,1.175],['1100 × 400',431,1.257],['1100 × 500',512,1.227],['1100 × 600',604,1.210],['1800 × 400',653,1.202],['1800 × 500',782,1.210],['1800 × 600',921,1.199]];
+
+let ems = [{ k:'a', m:5, n:135 }];
+const $ = id => document.getElementById(id);
+
+function grW(g, dt) {
+  if (!(dt > 0)) return 0;
+  if (g.k === 'a') { const a = ALU[g.m]; return g.n * a[1] * Math.pow(dt, a[2]); }
+  if (g.k === 'b') { const b = BATH[g.s]; return g.c * b[1] * Math.pow(dt/50, b[2]); }
+  const p = PANEL[g.t][g.h]; return g.c * g.l/1000 * p[0] * Math.pow(dt/50, p[1]);
+}
+const total = dt => ems.reduce((s,g) => s + grW(g, dt), 0);
+const fmt = (w, d=2) => (w/1000).toLocaleString('hr-HR', { minimumFractionDigits:d, maximumFractionDigits:d });
+const opts = (arr, sel) => arr.map((v,i) => `<option value="${i}" ${i==sel?'selected':''}>${v}</option>`).join('');
+
+function renderEms() {
+  $('ems').innerHTML = ems.map((g,i) => {
+    let body = '';
+    if (g.k === 'a') body = `<span class="kind">Aluminijski</span>
+      <select data-i="${i}" data-f="m">${opts(ALU.map(a=>'Lipovica '+a[0]), g.m)}</select>
+      <input type="number" data-i="${i}" data-f="n" value="${g.n}" min="0" step="1"><span class="lbl">članaka</span>`;
+    if (g.k === 'p') body = `<span class="kind">Pločasti</span>
+      <select data-i="${i}" data-f="t">${[11,21,22,33].map(t=>`<option ${t==g.t?'selected':''}>${t}</option>`).join('')}</select><span class="lbl">tip</span>
+      <select data-i="${i}" data-f="h">${[300,400,500,600,900].map(h=>`<option ${h==g.h?'selected':''}>${h}</option>`).join('')}</select><span class="lbl">mm ×</span>
+      <input type="number" data-i="${i}" data-f="l" value="${g.l}" min="400" max="3000" step="100"><span class="lbl">mm,</span>
+      <input type="number" data-i="${i}" data-f="c" value="${g.c}" min="1" step="1" style="width:52px"><span class="lbl">kom</span>`;
+    if (g.k === 'b') body = `<span class="kind">Kupaonski</span>
+      <select data-i="${i}" data-f="s">${opts(BATH.map(b=>b[0]+' mm'), g.s)}</select>
+      <input type="number" data-i="${i}" data-f="c" value="${g.c}" min="1" step="1" style="width:52px"><span class="lbl">kom</span>`;
+    return `<div class="em">${body}<span class="w" id="w${i}">–</span><button class="del" data-del="${i}" title="ukloni">×</button></div>`;
+  }).join('');
+  calc();
+}
+
+$('ems').addEventListener('input', e => {
+  const el = e.target, i = el.dataset.i, f = el.dataset.f; if (i === undefined) return;
+  ems[i][f] = parseFloat(el.value) || 0; calc();
+});
+$('ems').addEventListener('click', e => { const d = e.target.dataset.del; if (d !== undefined) { ems.splice(+d,1); renderEms(); } });
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const k = b.dataset.add;
+  ems.push(k==='a' ? {k, m:5, n:10} : k==='p' ? {k, t:22, h:600, l:1000, c:1} : {k, s:4, c:1});
+  renderEms();
+});
+['ts','dtw','qd','tf'].forEach(id => $(id).addEventListener('input', calc));
+
+function calc() {
+  const ts = +$('ts').value, dtw = Math.max(0.5, +$('dtw').value || 5), qd = (+$('qd').value || 0) * 1000, tf = +$('tf').value;
+  $('tfv').textContent = tf + ' °C';
+  const tm = tf - dtw/2, q = total(tm - ts);
+  const t50 = ems.reduce((s,g) => s + grW(g,50), 0);
+  ems.forEach((g,i) => { const w = $('w'+i); if (w) w.textContent = fmt(grW(g, tm-ts)) + ' kW'; });
+  $('cap').textContent = `Učin pri polazu ${tf} °C / povratu ${(tf-dtw).toFixed(1).replace('.',',')} °C`;
+  $('q').innerHTML = fmt(q) + ' <small>kW</small>';
+  $('tm').textContent = tm.toFixed(1).replace('.',',') + ' °C';
+  $('nom').textContent = fmt(t50) + ' kW';
+  // potreban polaz za zadanu snagu (bisekcija)
+  let need = null;
+  if (qd > 0 && total(110 - dtw/2 - ts) >= qd) {
+    let a = ts + dtw/2, b = 110;
+    for (let k = 0; k < 50; k++) { const m = (a+b)/2; total(m - dtw/2 - ts) < qd ? a = m : b = m; }
+    need = (a+b)/2;
+  }
+  $('need').textContent = need === null ? 'preko 110 °C' : need.toFixed(1).replace('.',',') + ' °C';
+  const v = $('verdict');
+  if (qd <= 0) { v.className = 'verdict'; v.textContent = 'Unesite potrebnu snagu.'; }
+  else if (q >= qd) { v.className = 'verdict ok'; v.textContent = `Dovoljno — ${Math.round(q/qd*100)} % potrebne snage.`; }
+  else { v.className = 'verdict no'; v.textContent = `Premalo — nedostaje ${fmt(qd-q)} kW (${Math.round(q/qd*100)} %).`; }
+  // tablica
+  const rows = []; let max = 0;
+  for (let t = 30; t <= 65; t += 5) { const w = total(t - dtw/2 - ts); rows.push([t, w]); max = Math.max(max, w, qd); }
+  $('tbl').innerHTML = rows.map(([t,w]) => `<tr class="${t===tf?'hit':''}"><td>${t} °C</td><td>${(t-dtw).toFixed(1).replace('.',',')} °C</td><td>${(t-dtw/2-ts).toFixed(1).replace('.',',')}</td><td>${fmt(w)}</td>
+    <td style="text-align:left"><span class="bar" style="width:${max? w/max*100 : 0}%;background:${w>=qd?'#2e7d4f':'#d4501c'}"></span></td></tr>`).join('');
+}
+renderEms();
+</script>
+<script>
+// javlja visinu stranici bloga da iframe nema unutarnji scroll
+(function(){const send=()=>parent.postMessage({tzHeight:Math.ceil(document.body.getBoundingClientRect().height)+2},'*');new ResizeObserver(send).observe(document.body);addEventListener('load',send);})();
+</script>
+</body>
+</html>

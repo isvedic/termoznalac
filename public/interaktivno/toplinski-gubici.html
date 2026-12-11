@@ -155,5 +155,9 @@ function calc() {
 }
 render();
 </script>
+<script>
+// javlja visinu stranici bloga da iframe nema unutarnji scroll
+(function(){const send=()=>parent.postMessage({tzHeight:Math.ceil(document.body.getBoundingClientRect().height)+2},'*');new ResizeObserver(send).observe(document.body);addEventListener('load',send);})();
+</script>
 </body>
 </html>

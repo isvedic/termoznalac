@@ -13,6 +13,15 @@ const { src, naslov, visina = 640 } = Astro.props;
   </div>
   <iframe src={src} title={naslov} loading="lazy" style={`height:${visina}px`}></iframe>
 </figure>
+<script is:inline>
+  // automatska visina: kalkulator javi svoju visinu
+  window.addEventListener('message', (e) => {
+    if (!e.data || typeof e.data.tzHeight !== 'number') return;
+    document.querySelectorAll('.interaktivno iframe').forEach((f) => {
+      if (f.contentWindow === e.source) f.style.height = Math.ceil(e.data.tzHeight) + 'px';
+    });
+  });
+</script>
 <style>
   .interaktivno {
     margin: 2rem 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
