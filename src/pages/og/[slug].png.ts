@@ -28,18 +28,18 @@ export const GET: APIRoute = async ({ props }) => {
   const title = post.data.title;
   const size = title.length > 60 ? 64 : title.length > 40 ? 76 : 92;
 
+  // termometar bez obruba: plava kuglica, tekućina od plave prema crvenoj (isto kao favicon.svg)
+  const stop = (offset: string, color: string) => ({ type: 'stop', props: { offset, 'stop-color': color } });
   const thermo = {
     type: 'svg',
     props: {
-      width: 90, height: 200, viewBox: '0 0 32 32', preserveAspectRatio: 'xMidYMid meet',
+      width: 120, height: 280, viewBox: '0 0 32 32', preserveAspectRatio: 'xMidYMid meet',
       children: [
         { type: 'defs', props: { children: { type: 'linearGradient', props: { id: 'g', x1: '0', y1: '1', x2: '0', y2: '0', children: [
-          { type: 'stop', props: { offset: '0', 'stop-color': '#2f6fb3' } },
-          { type: 'stop', props: { offset: '.55', 'stop-color': '#e8c547' } },
-          { type: 'stop', props: { offset: '1', 'stop-color': '#c93c1a' } },
+          stop('0', '#2f6fb3'), stop('.2', '#5aa0c8'), stop('.4', '#e8c547'), stop('.6', '#e8833a'), stop('.78', '#c93c1a'), stop('1', '#c93c1a'),
         ] } } } },
-        { type: 'rect', props: { x: '12', y: '3', width: '8', height: '20', rx: '4', fill: 'url(#g)' } },
-        { type: 'circle', props: { cx: '16', cy: '24', r: '6', fill: '#c93c1a' } },
+        { type: 'rect', props: { x: '12', y: '1.5', width: '8', height: '25', rx: '4', fill: 'url(#g)' } },
+        { type: 'circle', props: { cx: '16', cy: '25', r: '6', fill: '#2f6fb3' } },
       ],
     },
   };
