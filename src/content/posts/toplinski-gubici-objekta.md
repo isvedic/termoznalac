@@ -2,6 +2,7 @@
 title: Toplinski gubici objekta
 description: Toplinski gubici su najbitnija ulazna vrijednost za sustav grijanja — a energetski certifikat zna odstupati i 40 %. Zašto vrijedi provjeriti izračun.
 date: 2024-08-13T11:26:17+02:00
+icon: kuca
 tags: [toplinski gubici, energetski certifikat]
 ---
 

@@ -2,6 +2,7 @@
 title: Snaga toplinske pumpe
 description: Deklarirana snaga toplinske pumpe malo govori. Bez projektne vanjske temperature, gubitaka objekta i polazne temperature ne znate je li pumpa dovoljna.
 date: 2025-03-18T23:11:27+01:00
+icon: ciklus
 tags: [toplinska pumpa, dimenzioniranje]
 ---
 

@@ -2,6 +2,7 @@
 title: Projektna vanjska temperatura
 description: Što je standardna vanjska projektna temperatura i tri načina kako je odrediti za svoju lokaciju — iz propisa, s meteo.hr i iz vlastitog izračuna dvodnevnih prosjeka.
 date: 2024-02-29T12:32:31+01:00
+icon: termometar
 tags: [projektna vanjska temperatura, dimenzioniranje]
 ---
 

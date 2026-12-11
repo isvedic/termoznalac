@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { getPosts, formatDate, type Post } from '../../lib';
+import { iconDataUri } from '../../og-icons';
 
 const require = createRequire(import.meta.url);
 const font = (p: string) => readFileSync(require.resolve(p));
@@ -28,32 +29,18 @@ export const GET: APIRoute = async ({ props }) => {
   const title = post.data.title;
   const size = title.length > 60 ? 64 : title.length > 40 ? 76 : 92;
 
-  // termometar bez obruba: plava kuglica, tekućina od plave prema crvenoj (isto kao favicon.svg)
-  const stop = (offset: string, color: string) => ({ type: 'stop', props: { offset, 'stop-color': color } });
-  const thermo = {
-    type: 'svg',
-    props: {
-      width: 120, height: 280, viewBox: '0 0 32 32', preserveAspectRatio: 'xMidYMid meet',
-      children: [
-        { type: 'defs', props: { children: { type: 'linearGradient', props: { id: 'g', x1: '0', y1: '1', x2: '0', y2: '0', children: [
-          stop('0', '#2f6fb3'), stop('.2', '#5aa0c8'), stop('.4', '#e8c547'), stop('.6', '#e8833a'), stop('.78', '#c93c1a'), stop('1', '#c93c1a'),
-        ] } } } },
-        { type: 'rect', props: { x: '12', y: '1.5', width: '8', height: '25', rx: '4', fill: 'url(#g)' } },
-        { type: 'circle', props: { cx: '16', cy: '25', r: '6', fill: '#2f6fb3' } },
-      ],
-    },
-  };
+  const icon = { type: 'img', props: { src: iconDataUri(post.data.icon), width: 220, height: 220 } };
 
   const tree = h('div', { width: 1200, height: 630, display: 'flex', flexDirection: 'column', background: '#f7f4ee', color: '#1f1c18' }, [
     h('div', { height: 14, width: '100%', backgroundImage: 'linear-gradient(90deg, #2f6fb3 0%, #5aa0c8 28%, #e8c547 55%, #e8833a 78%, #c93c1a 100%)' }),
-    h('div', { display: 'flex', flex: 1, padding: '64px 88px 56px', justifyContent: 'space-between' }, [
-      h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 900 }, [
-        h('div', { display: 'flex', fontFamily: 'Mono, MonoExt', fontSize: 28, color: '#5a544b' }, 'TermoZnalac · za bolje grijanje'),
-        h('div', { display: 'flex', fontFamily: 'Serif, SerifExt', fontWeight: 600, fontSize: size, lineHeight: 1.12, letterSpacing: -1.5 }, title),
-        h('div', { display: 'flex', fontFamily: 'Mono, MonoExt', fontSize: 26, color: '#5a544b' },
-          [formatDate(post.data.date), ...post.data.tags.slice(0, 2)].join('  ·  ')),
+    h('div', { display: 'flex', flexDirection: 'column', flex: 1, padding: '60px 88px 56px', justifyContent: 'space-between' }, [
+      h('div', { display: 'flex', fontFamily: 'Mono, MonoExt', fontSize: 28, color: '#5a544b' }, 'TermoZnalac · za bolje grijanje'),
+      h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
+        h('div', { display: 'flex', width: 780, fontFamily: 'Serif, SerifExt', fontWeight: 600, fontSize: size, lineHeight: 1.12, letterSpacing: -1.5 }, title),
+        icon,
       ]),
-      h('div', { display: 'flex', alignItems: 'center' }, thermo),
+      h('div', { display: 'flex', fontFamily: 'Mono, MonoExt', fontSize: 26, color: '#5a544b' },
+        (() => { let parts = [formatDate(post.data.date), ...post.data.tags.slice(0, 2)]; while (parts.length > 1 && parts.join(' · ').length > 62) parts = parts.slice(0, -1); return parts.join('  ·  '); })()),
     ]),
   ]);
 

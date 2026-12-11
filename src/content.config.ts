@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { ICON_NAMES } from './og-icons';
 
 const posts = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/posts' }),
@@ -12,6 +13,8 @@ const posts = defineCollection({
     tags: z.array(z.string()).default([]),
     // draft: true -> vidljivo samo u Netlify pregledu (deploy preview), ne na pravoj stranici
     draft: z.boolean().default(false),
+    // ikona na slici za dijeljenje: termometar | kuca | ciklus | radijator | deltat | zid
+    icon: z.enum(ICON_NAMES).default('termometar'),
   }),
 });
 
