@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator toplinskih gubitaka · TermoZnalac</title>
+<style>
+  :root { --ink:#1f1c18; --ink2:#5a544b; --rule:#e2dccf; --bg:#fff; --soft:#f7f4ee; --warm:#d4501c; --cold:#2f6fb3;
+    --mono:ui-monospace, Menlo, Consolas, monospace; --sans:system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font:15px/1.45 var(--sans); color:var(--ink); background:var(--bg); }
+  h3 { font:600 13px var(--mono); text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); margin:18px 0 8px; }
+  .grid { display:grid; grid-template-columns: minmax(0,1fr) 290px; gap:24px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  table { width:100%; border-collapse:collapse; }
+  th { font:500 11px var(--mono); color:var(--ink2); text-align:left; padding:4px 6px; border-bottom:1px solid var(--rule); }
+  td { padding:4px 6px; border-bottom:1px solid var(--rule); vertical-align:middle; }
+  td.out { font:13px var(--mono); text-align:right; white-space:nowrap; }
+  input, select { font:14px var(--mono); padding:4px 6px; border:1px solid var(--rule); border-radius:4px; background:#fff; color:var(--ink); width:100%; }
+  input[type=number] { width:72px; text-align:right; }
+  td select { margin:2px 0; }
+  td select.preset { font-size:12px; color:var(--ink2); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row label { flex:1 1 140px; font-size:13px; color:var(--ink2); }
+  .row label input { display:block; margin-top:3px; width:110px; }
+  .card { background:var(--soft); border:1px solid var(--rule); border-radius:8px; padding:16px; position:sticky; top:12px; }
+  .big { font:600 40px/1 var(--mono); margin:4px 0 2px; }
+  .big small { font-size:18px; color:var(--ink2); }
+  .sub { font:13px var(--mono); color:var(--ink2); }
+  .bars { margin-top:16px; }
+  .bar { margin:8px 0; }
+  .bar .lbl { display:flex; justify-content:space-between; gap:8px; font:12px var(--mono); }
+  .bar .lbl span:last-child { white-space:nowrap; }
+  .bar .track { height:8px; background:#e9e3d6; border-radius:4px; overflow:hidden; margin-top:3px; }
+  .bar .fill { height:100%; background:var(--warm); }
+  .note { font-size:12px; color:var(--ink2); margin-top:14px; }
+  .del { border:0; background:none; color:var(--ink2); cursor:pointer; font-size:16px; padding:0 4px; }
+  .add { margin-top:8px; font:13px var(--mono); border:1px dashed var(--rule); background:none; padding:5px 10px; border-radius:4px; cursor:pointer; color:var(--ink2); }
+  .add:hover, .del:hover { color:var(--warm); }
+  .thermal { height:3px; background:linear-gradient(90deg,#2f6fb3,#5aa0c8,#e8c547,#e8833a,#c93c1a); border-radius:2px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div>
+    <h3>Temperature</h3>
+    <div class="row">
+      <label>Unutarnja temperatura (°C)<input id="ti" type="number" value="21" step="0.5"></label>
+      <label>Projektna vanjska temperatura (°C)<input id="te" type="number" value="-14" step="0.5"></label>
+      <label>Temperatura tla (°C)<input id="tg" type="number" value="8" step="0.5"></label>
+    </div>
+
+    <h3>Elementi ovojnice</h3>
+    <table>
+      <thead><tr><th>Element / predložak</th><th>m²</th><th>U</th><th class="out">Gubitak</th><th></th></tr></thead>
+      <tbody id="els"></tbody>
+    </table>
+    <button class="add" id="add">+ dodaj element</button>
+
+    <h3>Ventilacija</h3>
+    <div class="row">
+      <label>Grijani volumen (m³)<input id="vol" type="number" value="360" step="10"></label>
+      <label>Izmjena zraka n (1/h)<input id="ach" type="number" value="0.5" step="0.05"></label>
+      <label>Povrat topline rekuperatora (%)<input id="hr" type="number" value="0" step="5" min="0" max="95"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Grijana površina (m²)<input id="area" type="number" value="140" step="5"></label>
+      <label>Dodatak na toplinske mostove (%)<input id="tb" type="number" value="10" step="5" min="0"></label>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="thermal"></div>
+      <div class="sub">Ukupni projektni gubitak</div>
+      <div class="big" id="total">–</div>
+      <div class="sub" id="spec">–</div>
+      <div class="bars" id="bars"></div>
+      <p class="note">Pojednostavljeni izračun po principu HRN EN 12831: Φ = U·A·ΔT za svaki element, plus ventilacijski gubitak 0,34·n·V·ΔT·(1−η). Za pod na tlu koristi se temperatura tla. Služi za provjeru i razumijevanje, ne zamjenjuje projekt.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const TYPES = {
+  zid:  { label:'Vanjski zid', opts:[['Opeka 25 cm, bez izolacije',1.40],['Opeka + 5 cm izolacije',0.55],['Opeka + 10 cm izolacije',0.32],['Opeka + 15 cm izolacije',0.23],['Betonski zid suterena',2.20]] },
+  prozor:{ label:'Prozori i vrata', opts:[['Stari drveni, jednostruko staklo',4.5],['PVC, dvostruko staklo',1.4],['PVC, trostruko staklo',0.9],['Ulazna vrata',2.0]] },
+  krov: { label:'Strop / krov', opts:[['Bez izolacije',1.8],['10 cm izolacije',0.35],['20 cm izolacije',0.19],['30 cm izolacije',0.13]] },
+  pod:  { label:'Pod na tlu', opts:[['Bez izolacije',1.2],['5 cm XPS',0.50],['10 cm XPS',0.30]] },
+};
+const els = [
+  { t:'zid', a:150, u:0.32 },
+  { t:'prozor', a:24, u:1.4 },
+  { t:'krov', a:80, u:0.35 },
+  { t:'pod', a:80, u:0.50 },
+];
+const $ = id => document.getElementById(id);
+const tbody = $('els');
+
+function render() {
+  tbody.innerHTML = '';
+  els.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    const typeSel = Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${k===e.t?'selected':''}>${v.label}</option>`).join('');
+    const preset = `<option value="">— predložak —</option>` + TYPES[e.t].opts.map(([n,u]) => `<option value="${u}">${n} (${u})</option>`).join('');
+    tr.innerHTML = `<td><select data-i="${i}" data-k="t">${typeSel}</select><select class="preset" data-i="${i}" data-k="p">${preset}</select></td>
+      <td><input type="number" data-i="${i}" data-k="a" value="${e.a}" step="1" min="0"></td>
+      <td><input type="number" data-i="${i}" data-k="u" value="${e.u}" step="0.01" min="0"></td>
+      <td class="out" id="o${i}">–</td>
+      <td><button class="del" data-del="${i}" title="ukloni">×</button></td>`;
+    tbody.appendChild(tr);
+  });
+  calc();
+}
+
+tbody.addEventListener('input', ev => {
+  const el = ev.target, i = +el.dataset.i, k = el.dataset.k;
+  if (k === 'a' || k === 'u') { els[i][k] = parseFloat(el.value) || 0; calc(); }
+});
+tbody.addEventListener('change', ev => {
+  const el = ev.target, i = +el.dataset.i, k = el.dataset.k;
+  if (k === 't') { els[i].t = el.value; render(); }
+  if (k === 'p' && el.value) { els[i].u = parseFloat(el.value); render(); }
+});
+tbody.addEventListener('click', ev => {
+  const d = ev.target.dataset.del;
+  if (d !== undefined) { els.splice(+d, 1); render(); }
+});
+$('add').onclick = () => { els.push({ t:'zid', a:10, u:0.5 }); render(); };
+['ti','te','tg','vol','ach','hr','area','tb'].forEach(id => $(id).addEventListener('input', calc));
+
+const fmt = w => (w/1000).toLocaleString('hr-HR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+
+function calc() {
+  const ti = +$('ti').value, te = +$('te').value, tg = +$('tg').value;
+  const tb = (+$('tb').value || 0) / 100;
+  const groups = {};
+  let trans = 0;
+  els.forEach((e, i) => {
+    const dT = e.t === 'pod' ? (ti - tg) : (ti - te);
+    const w = e.a * e.u * dT * (1 + tb);
+    trans += w;
+    groups[e.t] = (groups[e.t] || 0) + w;
+    const o = $('o'+i); if (o) o.textContent = fmt(w) + ' kW';
+  });
+  const vent = 0.34 * (+$('ach').value) * (+$('vol').value) * (ti - te) * (1 - Math.min(0.95, (+$('hr').value || 0)/100));
+  const total = trans + vent;
+  const area = +$('area').value || 1;
+  $('total').innerHTML = fmt(total) + ' <small>kW</small>';
+  $('spec').textContent = `${Math.round(total/area)} W/m² · ΔT = ${(ti-te).toFixed(1)} K`;
+  const rows = Object.entries(groups).map(([k,w]) => [TYPES[k].label, w]);
+  rows.push(['Ventilacija', vent]);
+  rows.sort((a,b) => b[1]-a[1]);
+  $('bars').innerHTML = rows.map(([n,w]) => `<div class="bar"><div class="lbl"><span>${n}</span><span>${fmt(w)} kW · ${total ? Math.round(w/total*100) : 0} %</span></div><div class="track"><div class="fill" style="width:${total ? w/total*100 : 0}%"></div></div></div>`).join('');
+}
+render();
+</script>
+</body>
+</html>

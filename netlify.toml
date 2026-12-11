@@ -1,0 +1,24 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Stari WordPress linkovi (ako netko dođe s putanjom starog bloga)
+[[redirects]]
+  from = "/2025/03/18/snaga-toplinske-pumpe/"
+  to = "/snaga-toplinske-pumpe/"
+  status = 301
+[[redirects]]
+  from = "/2024/08/13/gubici-objekta/"
+  to = "/toplinski-gubici-objekta/"
+  status = 301
+[[redirects]]
+  from = "/2024/02/29/m/"
+  to = "/projektna-vanjska-temperatura/"
+  status = 301
+[[redirects]]
+  from = "/2024/02/06/18/"
+  to = "/temperatura-vode-u-radijatorima/"
+  status = 301

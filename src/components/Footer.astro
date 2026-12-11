@@ -1,0 +1,12 @@
+---
+import { SITE_TITLE } from '../consts';
+const year = new Date().getFullYear();
+---
+<footer class="wide">
+  <div class="thermal-bar" aria-hidden="true"></div>
+  <p class="meta">© {year} {SITE_TITLE} · <a href="/rss.xml">RSS</a> · Izračuni su informativni — za projekt sustava grijanja konzultirajte ovlaštenog projektanta.</p>
+</footer>
+<style>
+  footer { margin-top: 5rem; padding-bottom: 2rem; }
+  footer .thermal-bar { height: 2px; opacity: 0.6; margin-bottom: 1rem; }
+</style>

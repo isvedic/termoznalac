@@ -1,0 +1,10 @@
+---
+import Base from './Base.astro';
+const { frontmatter } = Astro.props;
+---
+<Base title={frontmatter.title}>
+  <article class="wrap">
+    <h1 style="margin:2.2rem 0 1.2rem">{frontmatter.title}</h1>
+    <div class="prose"><slot /></div>
+  </article>
+</Base>

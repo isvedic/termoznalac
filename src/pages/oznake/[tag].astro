@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts, tagSlug, type Post } from '../../lib';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const byTag = new Map<string, { name: string; posts: Post[] }>();
+  for (const p of posts) for (const t of p.data.tags) {
+    const s = tagSlug(t);
+    if (!byTag.has(s)) byTag.set(s, { name: t, posts: [] });
+    byTag.get(s)!.posts.push(p);
+  }
+  return [...byTag.entries()].map(([tag, v]) => ({ params: { tag }, props: v }));
+}
+const { name, posts } = Astro.props as { name: string; posts: Post[] };
+---
+<Base title={name}>
+  <section class="wrap">
+    <p class="meta" style="margin-top:2.2rem"><a href="/oznake/">Teme</a> /</p>
+    <h1>{name}</h1>
+    <PostList posts={posts} />
+  </section>
+</Base>
+<style> h1 { margin: 0.2rem 0 1rem; } </style>

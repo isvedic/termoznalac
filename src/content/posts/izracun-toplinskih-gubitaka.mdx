@@ -1,0 +1,66 @@
+---
+title: Kako sam sam izračunao toplinske gubitke kuće
+description: Korak po korak — od projektne temperature i U-vrijednosti do ventilacije i provjere preko stvarne potrošnje. Uz kalkulator u kojem možete unijeti svoju kuću.
+date: 2026-12-11
+tags: [toplinski gubici, dimenzioniranje, kalkulator]
+draft: true
+---
+
+import Interaktivno from '../../components/Interaktivno.astro';
+
+U [prošlom postu o toplinskim gubicima](/toplinski-gubici-objekta/) pisao sam zašto ne vjerujem energetskom certifikatu. Logično pitanje je: dobro, a kako onda doći do broja kojem se može vjerovati? Ovdje je postupak kojim sam ja došao do svojih gubitaka, i kalkulator u kojem ga možete ponoviti za svoju kuću.
+
+## Što zapravo računamo
+
+Projektni toplinski gubitak je snaga (u kW) koju sustav grijanja mora dati u najhladnijem projektnom danu da bi unutra ostalo toplo. To je broj s kojim se onda gleda [tablica snage toplinske pumpe](/snaga-toplinske-pumpe/) i [učin radijatora](/temperatura-vode-u-radijatorima/).
+
+Sastoji se od dva dijela:
+
+- **transmisijski gubici** — toplina koja izlazi kroz zidove, prozore, krov i pod,
+- **ventilacijski gubici** — toplina koju odnese zrak koji se izmjenjuje, namjerno (prozračivanje, rekuperator) ili nenamjerno (propuh, fuge).
+
+## Korak 1: temperature
+
+Treba nam razlika između unutarnje i vanjske temperature. Unutarnja je obično 20–22 °C, a vanjska je [projektna vanjska temperatura](/projektna-vanjska-temperatura/) za vašu lokaciju — kod mene −14 °C. Za pod na tlu se ne gleda vanjski zrak nego temperatura tla, koja je zimi puno viša (oko 8–10 °C).
+
+## Korak 2: elementi ovojnice i U-vrijednosti
+
+Za svaki element koji dijeli grijani prostor od vanjskog treba znati površinu i U-vrijednost (koliko W prolazi kroz 1 m² pri razlici od 1 °C). Gubitak elementa je onda jednostavno:
+
+> Φ = U × A × ΔT
+
+Površine se izmjere s nacrta ili metrom. U-vrijednosti su teži dio. Ako imate projekt ili znate sastav zida, može se izračunati. Ako ne znate — a kod starijih kuća to je čest slučaj, pogotovo za zidove suterena — uzmite tipičnu vrijednost za takvu gradnju i budite radije konzervativni. U kalkulatoru ispod su predlošci za najčešće slučajeve.
+
+Na moj tavan sam se popeo i vidio da izolacije nema, iako u certifikatu piše 15 cm. Taj jedan podatak mijenja gubitak kroz strop nekoliko puta. Zato: **provjerite na licu mjesta sve što možete.**
+
+## Korak 3: ventilacija
+
+Ventilacijski gubitak se računa iz grijanog volumena i broja izmjena zraka na sat:
+
+> Φ = 0,34 × n × V × ΔT
+
+Za prosječnu kuću bez rekuperatora uzima se n ≈ 0,5 h⁻¹. Starija kuća s lošim prozorima može biti i preko 1. Ako imate rekuperator, dio te topline se vraća, pa se gubitak množi s (1 − stupanj povrata).
+
+## Korak 4: toplinski mostovi
+
+Spojevi zida i ploče, nadvoji, balkoni — na tim mjestima toplina izlazi brže nego kroz ostatak zida. Bez detaljnog proračuna, uobičajeno je dodati 5–15 % na transmisijske gubitke.
+
+## Isprobajte na svojoj kući
+
+Kalkulator ispod radi točno ovo. Brojke su primjer za kuću od oko 140 m² — zamijenite ih svojima. Na desnoj strani vidite ukupni gubitak i koji element nosi najveći dio, što je korisno i kad razmišljate gdje se najviše isplati izolirati.
+
+<Interaktivno src="/interaktivno/toplinski-gubici.html" naslov="Kalkulator toplinskih gubitaka" visina={760} />
+
+## Korak 5: provjera preko stvarne potrošnje
+
+Ovo je po meni najvažniji korak, i rijetko ga tko radi. Ako ste kuću već grijali (plin, drva, struja), imate stvarnu godišnju potrošnju. Iz nje se može grubo provjeriti je li izračun realan:
+
+1. Pretvorite potrošnju u kWh topline (npr. m³ plina × ~10 kWh × stupanj iskoristivosti kotla).
+2. Podijelite s brojem stupanj-dana grijanja za tu sezonu i s 24 h — dobijete W po kelvinu.
+3. Pomnožite s projektnom razlikom temperatura.
+
+Ako se taj broj i izračun iz kalkulatora razlikuju za više od 20–30 %, negdje je greška — u U-vrijednostima, površinama ili ventilaciji — i vrijedi je potražiti prije nego što kupite opremu.
+
+## Zaključak
+
+Moj rezultat je bio 4,4 kW pri −14 °C, i s tim brojem sam onda birao pumpu. Za izračun ne treba skupi softver — treba strpljenje, metar i poštena procjena onoga što ne znate. A onda provjera preko potrošnje, da broj ne ostane samo na papiru.

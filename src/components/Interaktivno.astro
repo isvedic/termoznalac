@@ -1,0 +1,28 @@
+---
+// Ugradnja interaktivnog kalkulatora / 3D modela u post.
+// Primjer u .mdx postu:
+//   import Interaktivno from '../../components/Interaktivno.astro';
+//   <Interaktivno src="/interaktivno/kalkulator.html" naslov="Kalkulator snage" visina={720} />
+interface Props { src: string; naslov: string; visina?: number; }
+const { src, naslov, visina = 640 } = Astro.props;
+---
+<figure class="interaktivno">
+  <div class="bar">
+    <span class="mono">▶ {naslov}</span>
+    <a class="mono" href={src} target="_blank" rel="noopener">otvori preko cijelog ekrana ↗</a>
+  </div>
+  <iframe src={src} title={naslov} loading="lazy" style={`height:${visina}px`}></iframe>
+</figure>
+<style>
+  .interaktivno {
+    margin: 2rem 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+    background: var(--paper-2);
+  }
+  @media (min-width: 64rem) {
+    .interaktivno { margin-left: -6rem; margin-right: -6rem; }
+  }
+  .bar { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--rule); }
+  .bar span { color: var(--ink); font-size: 0.78rem; }
+  .bar a { font-size: 0.75rem; color: var(--ink-2); }
+  iframe { display: block; width: 100%; border: 0; background: #fff; }
+</style>
