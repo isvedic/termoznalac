@@ -1,0 +1,64 @@
+---
+title: Bafer, volumizer ili ništa?
+description: Simulator koji pokazuje što se događa u spremniku uz toplinsku pumpu — miješanje u hidrauličkoj skretnici, odleđivanje i koliko je bitno gdje se volumizer spaja.
+date: 2026-12-15
+icon: spremnik
+tags: [spremnik, toplinska pumpa, odleđivanje, simulator]
+draft: false
+---
+
+import Interaktivno from '../../components/Interaktivno.astro';
+
+Na grupama o toplinskim pumpama malo koja tema izazove toliko rasprave kao bafer. Jedni kažu da bez njega pumpa "pati", drugi da samo krade struju. Voda u spremniku se ne vidi, pa se rasprava vrti u krug. Zato sam napravio simulator u kojem se vidi kako se voda slaže u slojeve, kamo ide hladna voda pri odleđivanju i koliko svaka izvedba na kraju košta struje.
+
+## Tri načina spajanja
+
+- **Bez spremnika:** pumpa gura vodu ravno kroz radijatore i natrag. Ovo je referenca.
+- **Volumizer:** spremnik u seriji, u polazu ili u povratu. Sva voda prolazi kroz njega, ništa se ne miješa, samo u sustavu ima više vode.
+- **Bafer kao hidraulička skretnica:** četiri priključka i dvije pumpe. Toplinska pumpa grije spremnik, a druga pumpa iz njega vuče vodu za radijatore.
+
+## Kako čitati simulator
+
+Boje pokazuju temperaturu, crveno je toplo, a plavo hladnije. Bijele strelice pokazuju kamo voda putuje kroz spremnik. **ΔT** je razlika polaza i povrata. Gumb **"Ustali sustav"** preskoči sate čekanja. **Odleđivanje** pokazuje što se događa kad vanjska jedinica nekoliko minuta otapa led toplinom iz vode u sustavu. Redak na vrhu uspoređuje izvedbu sa spojem bez spremnika, za istu kuću i istu temperaturu u prostoriji.
+
+<Interaktivno src="/interaktivno/simulator-spremnika.html" naslov="Simulator spremnika" visina={1200} />
+
+## Skretnica: pazite na protoke
+
+U primjeru "Skretnica 200 L, sekundar jači" pumpa daje 0,68 m³/h, a druga pumpa vuče 1,81 m³/h. Radijatori višak vode uzmu iz vlastitog povrata kroz spremnik, pa dobiju vodu 2 do 3 °C hladniju nego što pumpa proizvodi. Pumpa zato mora raditi s višim polazom, a svaki stupanj više košta oko 2,5 % učinkovitosti. Uz to struju troši i druga pumpa. U simulatoru to iznosi **oko 7 % više struje na 0 °C i čak 15 % na 11 °C**. S usklađenim protocima gubitak padne na oko 1 %.
+
+Kod prejake druge pumpe nakon odleđivanja temperature i titraju, jer hladni val kruži između radijatora i spremnika.
+
+> **Pravilo:** druga pumpa ne smije vući više vode od toplinske pumpe.
+
+## Volumizer: gdje je spojen, to je bitno
+
+Na struju volumizer gotovo ne utječe, u simulatoru oko −0,3 % zbog malog gubitka topline spremnika. Njegova je vrijednost u tome što se događa **pri odleđivanju**, a tu je presudno gdje je spojen i gdje voda ulazi. Hladna voda je teža od tople: ako uđe dolje, ostaje dolje. Ako uđe gore, propada kroz toplu i miješa se.
+
+Rezultati za volumizer od 50 L pri 0 °C, za odleđivanje od 4 minute:
+
+| Spoj | Što dobivaju radijatori | Povrat u pumpu | Snaga nakon odleđivanja |
+|---|---|---|---|
+| Bez spremnika | pad na 25 °C | 28 °C | 10,0 kW |
+| U polazu, ulaz gore | odmah pad na oko 33 °C | 32 °C | 8,3 kW |
+| **U polazu, ulaz dolje** | **3 minute puni 38 °C**, onda kratko 32 °C | 34 °C | **7,5 kW** |
+| U povratu, ulaz gore | 28,5 do 31 °C | 32 °C | 8,8 kW |
+| **U povratu, ulaz dolje** | stalnih 31 °C | **33 °C** | **7,4 kW** |
+
+**U polazu s ulazom dolje** spremnik radi kao zaliha tople vode za radijatore. Hladna voda iz pumpe skuplja se na dnu i potiskuje toplu prema van, pa prostorije prve tri minute odleđivanja uopće ne osjete. Kad se spremnik isprazni od tople vode, polaz kratko padne.
+
+**U povratu s ulazom dolje** spremnik štiti pumpu, ne radijatore. Pumpa za odleđivanje uzima toplinu iz toplog povrata, pa i voda koju šalje radijatorima ostaje toplija.
+
+**Ulaz gore** je u oba slučaja lošiji, jer se hladna voda miješa s toplom umjesto da ostane na dnu.
+
+Bez spremnika pumpa nakon odleđivanja ide skoro na punu snagu da nadoknadi izgubljenu toplinu, a tamo joj je učinkovitost najslabija. S volumizerom radi blaže.
+
+Na blagim danima (11 °C), kad se kompresor pali i gasi, volumizer smanjuje i **broj paljenja**: u simulatoru 7 umjesto 9 u osam sati.
+
+## Što zaključiti
+
+- **Bez spremnika** je dobro ako sustav ima dovoljno vode i nema zatvorenih krugova.
+- **Volumizer** daje mirnije odleđivanje i manje paljenja kompresora, gotovo bez kazne na struji. Spojite ga tako da **voda ulazi dolje**.
+- **Skretnicu** stavite samo kad je stvarno potrebna, i tada s usklađenim protocima.
+
+Simulator nije CFD. Spremnik je podijeljen na 40 slojeva, a miješanje na ulazu je procjena. Gubici pri paljenju kompresora nisu uračunati. Brojke služe za usporedbu izvedbi, ne za projektiranje vašeg sustava.

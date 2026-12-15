@@ -17,6 +17,8 @@ export const ICONS = {
   deltat: `<path d="M50 10 A40 40 0 0 0 50 90 Z" fill="${BLUE}"/><path d="M50 10 A40 40 0 0 1 50 90 Z" fill="${RED}"/><path d="M50 32 L64 64 L36 64 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`,
   // toplinski tok kroz zid: toplo lijevo, hladno desno
   zid: `<rect x="42" y="10" width="16" height="80" fill="none" stroke="${INK}" stroke-width="4"/><line x1="42" y1="30" x2="58" y2="18" stroke="${INK}" stroke-width="3"/><line x1="42" y1="50" x2="58" y2="38" stroke="${INK}" stroke-width="3"/><line x1="42" y1="70" x2="58" y2="58" stroke="${INK}" stroke-width="3"/><line x1="42" y1="88" x2="58" y2="78" stroke="${INK}" stroke-width="3"/><line x1="6" y1="50" x2="34" y2="50" stroke="${RED}" stroke-width="9" stroke-linecap="round"/><line x1="66" y1="50" x2="84" y2="50" stroke="${BLUE}" stroke-width="5" stroke-linecap="round"/><polygon points="82,42 96,50 82,58" fill="${BLUE}"/>`,
+  // spremnik: uslojena voda (toplo gore, hladno dolje), ulaz dolje i izlaz gore
+  spremnik: `${grad}<rect x="30" y="8" width="40" height="84" rx="14" fill="url(#g)"/><rect x="30" y="8" width="40" height="84" rx="14" fill="none" stroke="${INK}" stroke-width="4"/><line x1="70" y1="22" x2="90" y2="22" stroke="${RED}" stroke-width="7" stroke-linecap="round"/><line x1="10" y1="78" x2="30" y2="78" stroke="${BLUE}" stroke-width="7" stroke-linecap="round"/><line x1="40" y1="40" x2="60" y2="40" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4" opacity=".8"/><line x1="40" y1="58" x2="60" y2="58" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4" opacity=".8"/>`,
 } as const;
 
 export type IconName = keyof typeof ICONS;

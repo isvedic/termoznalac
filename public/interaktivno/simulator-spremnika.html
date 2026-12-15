@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulator spremnika (bafer / volumizer) · TermoZnalac</title>
+<meta name="claude:search" content="Interaktivni simulator uslojavanja vode u spremniku (bafer, volumizer, hidraulička skretnica) spojenom na toplinsku pumpu i radijatore. Birate volumen, oblik, priključke i protoke primarne i sekundarne pumpe te gledate slojeve temperature, miješanje i procjenu gubitka COP-a. Uključuje odleđivanje i isključenje kompresora.">
+<style>
+  :root { --ink:#1f1c18; --ink2:#5a544b; --rule:#e2dccf; --bg:#fff; --soft:#f7f4ee; --warm:#d4501c; --ok:#2e7d4f; --cold:#2f6fb3;
+    --mono:ui-monospace, Menlo, Consolas, monospace; --sans:system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font:15px/1.45 var(--sans); color:var(--ink); background:var(--bg); }
+  h3 { font:600 12px var(--mono); text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); margin:14px 0 6px; }
+  .top { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .top select, .top button { font:13px var(--mono); padding:5px 8px; border:1px solid var(--rule); border-radius:4px; background:#fff; color:var(--ink); cursor:pointer; }
+  .top button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .top button.def { border-color:var(--cold); color:var(--cold); }
+  .top button.def.on { background:var(--cold); color:#fff; }
+  .top .sp { margin-left:auto; display:flex; gap:6px; align-items:center; font:12px var(--mono); color:var(--ink2); }
+  .stage { border:1px solid var(--rule); border-radius:8px; background:var(--soft); position:relative; }
+  canvas { display:block; width:100%; }
+  .grid { display:grid; grid-template-columns: minmax(0,1fr) 300px; gap:20px; margin-top:12px; }
+  @media (max-width:820px) { .grid { grid-template-columns:1fr; } }
+  .ctl { display:grid; grid-template-columns:1fr 1fr; gap:4px 18px; }
+  @media (max-width:520px) { .ctl { grid-template-columns:1fr; } }
+  .sl label { display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink2); }
+  .sl b { font:600 13px var(--mono); color:var(--ink); }
+  .sl.dis { opacity:.35; pointer-events:none; }
+  input[type=range] { width:100%; accent-color:var(--warm); margin:2px 0 6px; }
+  select.full { width:100%; font:13px var(--mono); padding:4px 6px; border:1px solid var(--rule); border-radius:4px; margin:2px 0 8px; }
+  .card { background:var(--soft); border:1px solid var(--rule); border-radius:8px; padding:12px 14px; }
+  .kv { display:flex; justify-content:space-between; gap:8px; font:12.5px var(--mono); padding:4px 0; border-bottom:1px solid var(--rule); }
+  .kv span:first-child { color:var(--ink2); }
+  .kv i { display:inline-block; width:10px; height:3px; vertical-align:middle; margin-right:5px; }
+  .verdict { margin-top:10px; padding:8px 10px; border-radius:6px; font-size:13px; background:#fff; border:1px solid var(--rule); }
+  .verdict.warn { background:#fbe6dc; border-color:#f3c5ad; color:#8a3510; }
+  .verdict.ok { background:#e5f2ea; border-color:#bfe0cb; color:#1f5c38; }
+  .cmp { margin:0 0 10px; padding:9px 12px; border-radius:8px; border:1px solid var(--rule); background:#fff; font-size:13.5px; line-height:1.45; }
+  .cmp.good { background:#e5f2ea; border-color:#bfe0cb; color:#1f5c38; }
+  .cmp.bad { background:#fbe6dc; border-color:#f3c5ad; color:#8a3510; }
+  .cmp.neutral { background:var(--soft); }
+  .cmp b { font-weight:650; }
+  .cmp small { display:block; color:var(--ink2); font-size:12px; margin-top:2px; }
+  .cmp .muted { color:var(--ink2); }
+  .cmp.stale { opacity:.55; }
+  button.lnk { font:inherit; border:0; background:none; color:var(--link,#a8380d); text-decoration:underline; cursor:pointer; padding:0; }
+  .reg { margin-top:14px; border-top:1px solid var(--rule); padding-top:12px; }
+  .chk { display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--ink2); cursor:pointer; margin-bottom:8px; }
+  .chk input { margin-top:3px; accent-color:var(--warm); }
+  .chk b { color:var(--ink); font-weight:600; }
+  .kv.regrow { display:none; } body.reg-on .kv.regrow { display:flex; }
+  .note { font-size:12px; color:var(--ink2); margin-top:10px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="top">
+  <select id="preset" title="Primjeri">
+    <option value="">Primjeri…</option>
+    <option value="fb">Skretnica 200 L, sekundar jači (0,68 / 1,81 m³/h)</option>
+    <option value="match">Skretnica 200 L, usklađeni protoci</option>
+    <option value="weak">Skretnica 200 L, sekundar slabiji (1,45 / 1,09 m³/h)</option>
+    <option value="ret">Volumizer 50 L u povratu, ulaz gore</option>
+    <option value="retup">Volumizer 50 L u povratu, ulaz dolje</option>
+    <option value="sup">Volumizer 50 L u polazu, ulaz gore</option>
+    <option value="supup">Volumizer 50 L u polazu, ulaz dolje</option>
+    <option value="none">Bez spremnika</option>
+  </select>
+  <button id="run" class="on" title="Razmaknica">❚❚ pauza</button>
+  <button id="comp" class="on">kompresor uklj.</button>
+  <button id="def" class="def">❄ odleđivanje</button>
+  <button id="settle" title="Brzo odsimulira dok se temperature ne prestanu mijenjati">⏩ ustali sustav</button>
+  <button id="reset">↺ ispočetka</button>
+  <span class="sp">razmaknica = pauza · brzina <select id="speed"><option>1</option><option>10</option><option selected>30</option><option>60</option><option>120</option><option>300</option></select>×</span>
+</div>
+
+<div class="cmp" id="cmp"><span class="muted">Usporedba COP-a s izvedbom bez spremnika: kliknite <b>⏩ ustali sustav</b> ili <button id="cmpBtn" class="lnk">⚖ usporedi</button></span></div>
+<div class="stage"><canvas id="cv" height="500"></canvas></div>
+
+<div class="grid">
+  <div>
+    <div class="ctl">
+      <div>
+        <h3>Spremnik</h3>
+        <select id="cfg" class="full">
+          <option value="sep">Hidraulička skretnica (4 priključka, 2 pumpe)</option>
+          <option value="ret">Volumizer u povratu (serijski)</option>
+          <option value="sup">Volumizer u polazu (serijski)</option>
+          <option value="none">Bez spremnika (izravno)</option>
+        </select>
+        <div class="sl" data-k="V"><label><span>Volumen</span><b></b></label><input type="range" min="20" max="1000" step="10"></div>
+        <div class="sl" data-k="HD"><label><span>Visina / promjer</span><b></b></label><input type="range" min="1" max="5" step="0.1"></div>
+        <div class="sl" data-k="dn"><label><span>Priključci</span><b></b></label><input type="range" min="0" max="3" step="1"></div>
+        <select id="dir" class="full">
+          <option value="down">Serijski: ulaz gore → izlaz dolje</option>
+          <option value="up">Serijski: ulaz dolje → izlaz gore</option>
+        </select>
+        <label class="chk" style="margin:0 0 8px"><input type="checkbox" id="inside"> <span>Spremnik je u grijanom prostoru (njegovi gubici griju kuću)</span></label>
+        <select id="inlet" class="full">
+          <option value="pipe">Ulaz: ravna cijev (mlaz miješa)</option>
+          <option value="diff">Ulaz: difuzor / smirivač</option>
+        </select>
+      </div>
+      <div>
+        <h3>Protoci i snaga</h3>
+        <div class="sl" data-k="qp"><label><span>Protok toplinske pumpe</span><b></b></label><input type="range" min="0.2" max="3" step="0.01"></div>
+        <div class="sl" data-k="qs"><label><span>Protok sekundarne pumpe</span><b></b></label><input type="range" min="0" max="3" step="0.01"></div>
+        <div class="sl" data-k="P"><label><span>Snaga toplinske pumpe</span><b></b></label><input type="range" min="1" max="15" step="0.1"></div>
+        <div class="sl" data-k="Q50"><label><span>Grijaća tijela (učin pri Δt 50 K)</span><b></b></label><input type="range" min="3" max="40" step="0.5"></div>
+        <div class="sl" data-k="Vem"><label><span>Voda u grijaćim tijelima i cijevima</span><b></b></label><input type="range" min="10" max="300" step="5"></div>
+        <div class="sl" data-k="Tr"><label><span>Zadana temperatura prostora</span><b></b></label><input type="range" min="16" max="24" step="0.5"></div>
+        <div class="sl" data-k="Ta"><label><span>Vanjska temperatura (COP)</span><b></b></label><input type="range" min="-20" max="15" step="1"></div>
+        <h3>Pumpe i odleđivanje</h3>
+        <select id="ptype" class="full">
+          <option value="ecm">Sekundarna pumpa: moderna elektronička (η ≈ 35 %)</option>
+          <option value="old">Sekundarna pumpa: stara trobrzinska, npr. UPS 25-60 (η ≈ 20 %)</option>
+        </select>
+        <div class="sl" data-k="H0"><label><span>Otpor kruga grijaćih tijela (pri 1 m³/h)</span><b></b></label><input type="range" min="0.3" max="4" step="0.1"></div>
+        <div class="sl" data-k="defInt"><label><span>Automatsko odleđivanje</span><b></b></label><input type="range" min="0" max="120" step="5"></div>
+      </div>
+    </div>
+    <div class="reg">
+      <h3 style="margin-top:0">Objekt (kuća)</h3>
+      <div class="ctl">
+        <div class="sl" data-k="Pd"><label><span>Projektni toplinski gubitak</span><b></b></label><input type="range" min="2" max="20" step="0.1"></div>
+        <div class="sl" data-k="Td"><label><span>pri projektnoj vanjskoj temperaturi</span><b></b></label><input type="range" min="-25" max="-5" step="0.5"></div>
+        <div class="sl" data-k="C"><label><span>Toplinska masa kuće</span><b></b></label><input type="range" min="2" max="40" step="1"></div>
+        <p class="note" style="margin:0">Kuća gubi H·(T<sub>prostora</sub> − T<sub>vanjska</sub>), gdje je H = gubitak / (zadana − projektna). Prostor se grije onim što tijela predaju; toplinska masa određuje koliko brzo se temperatura prostora mijenja.</p>
+      </div>
+    </div>
+    <div class="reg">
+      <label class="chk"><input type="checkbox" id="regOn"> <span><b>Regulacija pumpe kao aroTHERM plus VWL 85/6</b> — krivulja grijanja, energetski integral, modulacija i taktiranje</span></label>
+      <div id="regBox" class="ctl" style="display:none">
+        <div>
+          <select id="ctl" class="full">
+            <option value="room">Održavaj zadanu temperaturu prostora (polaz se sam namješta)</option>
+            <option value="curve">Krivulja grijanja (prostor odluta ako krivulja ne odgovara kući)</option>
+          </select>
+          <div class="sl" data-k="kc"><label><span>Krivulja grijanja</span><b></b></label><input type="range" min="0.1" max="2.5" step="0.05"></div>
+        </div>
+        <p class="note" style="margin:0">Ciljni polaz: u načinu „održavaj temperaturu prostora“ procjenjuje se iz gubitaka kuće i sam se ispravlja dok tijela ne predaju koliko kuća gubi (kao Vaillantovo uključivanje sobne temperature); u načinu „krivulja“ slijedi krivulju grijanja. Tvorničke postavke: kompresor se pali kad energetski integral padne na −60 °min, a gasi kad vrati manjak (integral 0) ili kad polaz prijeđe cilj za 7 K; a između modulira od najmanje do najveće snage VWL 85/6 pri ovoj vanjskoj temperaturi. Nakon odleđivanja integral je u minusu pa pumpa radi jače dok ga ne vrati.</p>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="kv"><span><i style="background:#c93c1a"></i>Polaz toplinske pumpe</span><b id="o_hps">–</b></div>
+      <div class="kv"><span><i style="background:#e8833a"></i>Polaz prema tijelima</span><b id="o_ems">–</b></div>
+      <div class="kv"><span><i style="background:#5aa0c8"></i>Povrat s tijela</span><b id="o_emr">–</b></div>
+      <div class="kv"><span><i style="background:#2f6fb3"></i>Povrat u toplinsku pumpu</span><b id="o_hpr">–</b></div>
+      <div class="kv"><span><i style="background:#2e7d4f"></i>Temperatura prostora (graf)</span><b id="o_room2">–</b></div>
+      <div class="kv"><span>Prostor (zadano)</span><b id="o_room">–</b></div>
+      <div class="kv"><span>Gubitak kuće sada</span><b id="o_load">–</b></div>
+      <div class="kv"><span>ΔT pumpe / ΔT tijela</span><b id="o_dt">–</b></div>
+      <div class="kv"><span>Pumpa daje / tijela predaju</span><b id="o_pw">–</b></div>
+      <div class="kv"><span>Cirkulacijske pumpe (TP / sekundarna)</span><b id="o_pumps">–</b></div>
+      <div class="kv regrow"><span>Ciljni polaz</span><b id="o_tgt">–</b></div>
+      <div class="kv regrow"><span>Energetski integral</span><b id="o_ei">–</b></div>
+      <div class="kv regrow"><span>Snaga (najmanja–najveća)</span><b id="o_rng">–</b></div>
+      <div class="kv regrow"><span>COP / struja kompresora</span><b id="o_cop">–</b></div>
+      <div class="kv regrow"><span>Struja zadnjih 60 min</span><b id="o_kwh">–</b></div>
+      <div class="kv regrow"><span>Paljenja kompresora zadnjih 60 min</span><b id="o_starts">–</b></div>
+      <div class="kv"><span>Energija u spremniku (iznad 20 °C)</span><b id="o_e">–</b></div>
+      <div class="kv"><span>Brzina na ulazu u spremnik</span><b id="o_v">–</b></div>
+      <div class="verdict" id="verdict">–</div>
+      <p class="note">Pojednostavljeni 1D model: spremnik je podijeljen na 40 vodoravnih slojeva. Hladnija voda koja uđe gore propada do sloja svoje temperature, toplija koja uđe dolje se diže i usput povuče dio vode iz slojeva kroz koje prolazi, pa se topla zona širi postupno od vrha prema dnu. Mlaz na ulazu miješa okolne slojeve ovisno o brzini. Grijaća tijela su također uslojena (ulaz gore, izlaz dolje): hladnija voda na ulazu propada kroz prve članke ravno na izlaz, a topla voda ostaje u gornjem dijelu. Predaju Q = Q₅₀·(Δt/50)<sup>1,3</sup> po sloju. COP se procjenjuje s oko 2,5 % na svaki stupanj višeg polaza. Usporedba COP-a: ista kuća i ista zadana temperatura prostora, s i bez spremnika; oba slučaja se ustale pa se mjeri 3 h (8 h kad kompresor taktira); COP sustava = toplina u prostor / (kompresor + odleđivanje + cirkulacijske pumpe). Gubici pri samom paljenju kompresora nisu uračunati. Nije CFD — služi za razumijevanje, ne za projektiranje.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- postavke ----------
+const DN = [['DN20', 0.0216], ['DN25', 0.0272], ['DN32', 0.0360], ['DN40', 0.0419]];
+const S = { Pd:5.8, Td:-14.5, C:10, ctl:'room', inside:false, reg:false, Ta:0, kc:0.6, ptype:'ecm', H0:1, defInt:0, cfg:'sep', dir:'down', V:200, HD:3, dn:1, inlet:'pipe', qp:0.68, qs:1.81, P:3.2, Q50:17.9, Vem:60, Tr:22 };
+const FMT = {
+  V: v => v + ' L', HD: v => (+v).toFixed(1).replace('.', ','), dn: v => DN[v][0],
+  qp: v => (+v).toFixed(2).replace('.', ',') + ' m³/h', qs: v => (+v).toFixed(2).replace('.', ',') + ' m³/h',
+  P: v => (+v).toFixed(1).replace('.', ',') + ' kW', Q50: v => (+v).toFixed(1).replace('.', ',') + ' kW',
+  Vem: v => v + ' L', Tr: v => (+v).toFixed(1).replace('.', ',') + ' °C',
+  Ta: v => v + ' °C', kc: v => (+v).toFixed(2).replace('.', ','),
+  Pd: v => (+v).toFixed(1).replace('.', ',') + ' kW', Td: v => (+v).toFixed(1).replace('.', ',') + ' °C', C: v => v + ' kWh/K',
+  H0: v => (+v).toFixed(1).replace('.', ',') + ' m', defInt: v => +v ? 'svakih ' + v + ' min (4 min)' : 'isključeno',
+};
+const PRESETS = {
+  fb:    { cfg:'sep', V:200, HD:3, dn:1, inlet:'pipe', qp:0.68, qs:1.81, P:3.2 },
+  match: { cfg:'sep', V:200, HD:3, dn:1, inlet:'pipe', qp:0.68, qs:0.66, P:3.2 },
+  weak:  { cfg:'sep', V:200, HD:3, dn:1, inlet:'pipe', qp:1.45, qs:1.09, P:7.5, Q50:30 },
+  ret:   { cfg:'ret', dir:'down', V:50, HD:2.5, dn:1, inlet:'pipe', qp:0.9, P:3.2 },
+  sup:   { cfg:'sup', dir:'down', V:50, HD:2.5, dn:1, inlet:'pipe', qp:0.9, P:3.2 },
+  retup: { cfg:'ret', dir:'up', V:50, HD:2.5, dn:1, inlet:'pipe', qp:0.9, P:3.2 },
+  supup: { cfg:'sup', dir:'up', V:50, HD:2.5, dn:1, inlet:'pipe', qp:0.9, P:3.2 },
+  none:  { cfg:'none', qp:0.9, P:3.2 },
+};
+
+// ---------- fizika ----------
+const N = 40, CV = 4140;                     // slojeva spremnika, J/(L·K)
+const NP = 4, NR = 12, PIPE_SHARE = 0.25, RAD_H = 0.6;  // čvorovi dovodne cijevi, slojevi radijatora, udio vode u cijevima, visina radijatora m
+const V_HP = 3, T_AMB = 18;                  // L vode u pumpi, temperatura okoline spremnika
+// gubitak izoliranog spremnika raste s površinom: ~1,3 W/K za 200 L, ~0,5 W/K za 50 L
+const uaTank = () => 1.3 * Math.pow(S.V / 200, 2 / 3);
+const ALPHA = 2e-6;                          // efektivna difuzija između slojeva m²/s
+let defEndT = -1e9, lastDefT = 0, Troom = 22, offT = 0, emAvg = 0;
+let EI = 0, regRun = true, regP = 0, elecW = 0, copNow = 0, elecAcc = 0, starts = [], elecLog = [];
+let T, R, Pp, Thp, t, comp, defrostLeft, hist, lastSample;
+
+function reset() {
+  T = new Float64Array(N).fill(33); R = new Float64Array(NR).fill(31); Pp = new Float64Array(NP).fill(33); Thp = 33;
+  t = 0; defEndT = -1e9; lastDefT = 0; offT = 0; emAvg = Hb() * Math.max(0, S.Tr - S.Ta); Troom = S.reg ? S.Tr : Math.max(10, Math.min(30, S.Ta + S.P * 1000 / Hb())); defrostLeft = 0; hist = []; lastSample = -1e9; EI = 0; regRun = true; regP = 0; starts = []; elecLog = []; elecAcc = 0;
+}
+reset(); comp = true;
+
+const geom = () => {
+  const Vm3 = S.V / 1000, D = Math.cbrt(4 * Vm3 / (Math.PI * S.HD)), H = S.HD * D;
+  return { D, H };
+};
+const portArea = () => Math.PI * DN[S.dn][1] ** 2 / 4;
+function Hb() { return S.Pd * 1000 / Math.max(5, S.Tr - S.Td); }   // W/K kuće
+const emitW = Tw => { const dt = Tw - Troom; return dt > 0 ? S.Q50 * 1000 * Math.pow(dt / 50, 1.3) : 0; };
+
+function flows() {
+  const qp = S.qp / 3.6;                                   // L/s
+  const qs = S.cfg === 'sep' ? S.qs / 3.6 : qp;
+  return { qp, qs };
+}
+// aroTHERM plus VWL 85/6: najveća i najmanja snaga (kW) i COP pri najvećoj snazi, po vanjskoj (TA) i polaznoj (TF) temperaturi
+// (iz modela kalibriranog na Vaillantove projektantske tablice)
+const HP85 = {
+  TA: [-20, -15, -10, -5, 0, 5, 10, 15, 20], TF: [30, 35, 40, 45, 50, 55, 60],
+  max: [[5.49,5.4,5.4,5.62,5.34,5.04,4.7],[6.45,6.28,6.14,6.09,6.22,6.24,5.92],[7.57,7.34,7.13,6.65,6.54,6.24,6.5],[8.81,8.56,8.3,7.37,7.16,6.66,6.59],[10.18,9.91,9.62,8.55,8.28,7.05,6.85],[11.68,11.39,11.08,9.87,9.56,8.15,7.88],[12.25,11.97,11.66,10.03,9.72,8.72,8.41],[12.1,11.84,11.55,10.67,10.35,9.47,9.14],[11.63,11.4,11.14,10.85,10.54,10.21,9.86]],
+  min: [[2.18,2.1,2.05,2.07,1.98,1.81,1.62],[2.62,2.51,2.41,2.34,2.32,2.35,2.18],[2.48,2.37,2.26,2.16,2.07,2.01,2.01],[2.18,2.08,1.98,1.88,1.77,1.68,1.6],[2.58,2.47,2.36,2.25,2.13,2.02,1.91],[3.02,2.91,2.79,2.67,2.54,2.41,2.28],[3.49,3.38,3.26,3.13,2.99,2.85,2.71],[4.01,3.9,3.77,3.63,3.49,3.34,3.18],[4.57,4.45,4.33,4.19,4.04,3.87,3.71]],
+  copMax: [[2.42,2.14,1.85,1.57,1.48,1.4,1.32],[2.76,2.48,2.21,1.94,1.66,1.49,1.4],[3.1,2.8,2.52,2.29,2.02,1.78,1.52],[3.45,3.12,2.82,2.61,2.35,2.11,1.86],[3.84,3.45,3.12,2.9,2.62,2.42,2.16],[4.29,3.83,3.44,3.19,2.89,2.68,2.42],[5.01,4.4,3.91,3.61,3.25,2.97,2.69],[6.05,5.17,4.51,4.03,3.61,3.27,2.95],[7.57,6.19,5.25,4.57,4.03,3.6,3.23]],
+  copMin: [[2.5,2.21,1.92,1.62,1.47,1.38,1.3],[2.87,2.58,2.29,2.01,1.74,1.49,1.4],[3.13,2.83,2.55,2.28,2.03,1.78,1.53],[3.33,3.01,2.72,2.46,2.22,1.98,1.76],[3.77,3.38,3.05,2.76,2.5,2.26,2.03],[4.3,3.81,3.42,3.08,2.79,2.52,2.28],[4.99,4.34,3.84,3.43,3.09,2.79,2.53],[5.95,5.03,4.36,3.85,3.43,3.08,2.79],[7.42,5.99,5.04,4.36,3.84,3.42,3.07]],
+};
+function bilin(tab, ta, tf) {
+  const f = (arr, x) => { const i = Math.max(0, Math.min(arr.length - 2, arr.findIndex((v, k) => k < arr.length - 1 && x <= arr[k + 1]) === -1 ? arr.length - 2 : arr.findIndex((v, k) => k < arr.length - 1 && x <= arr[k + 1]))); return [i, Math.max(0, Math.min(1, (x - arr[i]) / (arr[i + 1] - arr[i])))]; };
+  const [i, u] = f(HP85.TA, ta), [j, w] = f(HP85.TF, tf);
+  const a = tab[i][j] + (tab[i][j + 1] - tab[i][j]) * w, b = tab[i + 1][j] + (tab[i + 1][j + 1] - tab[i + 1][j]) * w;
+  return a + (b - a) * u;
+}
+// Vaillantova krivulja grijanja (kao u aroTHERM kalkulatoru): polaz za vanjsku temperaturu i temperaturu prostora
+// ciljni polaz: krivulja grijanja, ili (način 'prostor') procjena potrebnog polaza za gubitke kuće + ispravak koji uči
+// iz razlike između potrebne topline i one koju tijela stvarno predaju (pa kod skretnice sam ispadne viši)
+function flowTarget() {
+  if (S.ctl !== 'room') return curveTarget();
+  const Q = Math.max(0, Hb() * (S.Tr - S.Ta)), qs = Math.max(0.01, flows().qs);
+  const Tm = S.Tr + 50 * Math.pow(Q / (S.Q50 * 1000), 1 / 1.3);
+  return Tm + Q / (2 * qs * CV) + offT;
+}
+const curveTarget = () => 20 + 2.5 * (S.Tr - 20) + 2.5781 * Math.pow(S.kc * Math.max(0, 20 - S.Ta), 0.7764);
+const EI_START = -60, HYST = 7;                     // tvorničke postavke: start kompresora na −60 °min, histereza 7 K
+function regPower(dt) {
+  const tgt = flowTarget();
+  if (S.ctl === 'room') {   // ispravak cilja: potrebna toplina (gubici + povratak na zadanu temperaturu) − predana
+    const need = Hb() * (S.Tr - S.Ta) + 3 * Hb() * (S.Tr - Troom);
+    emAvg += (lastP.em - emAvg) * Math.min(1, dt / 600);                 // tijela, prosjek ~10 min (preko ciklusa)
+    if (defrostLeft <= 0) offT = Math.max(-10, Math.min(20, offT + 0.0015 * (need - emAvg) / 1000 * dt));
+  }
+  // Vaillant: integral zbraja (polaz − cilj) u °min; kompresor se pali na −60 °min, gasi kad se manjak vrati (integral 0)
+  // ili kad polaz prijeđe cilj za histerezu. Dok kompresor stoji, integral ne ide iznad 0; najniže −180 °min.
+  EI = Math.max(-180, EI + (Thp - tgt) * dt / 60);
+  if (!regRun || defrostLeft > 0) EI = Math.min(0, EI);
+  if (defrostLeft > 0) { regRun = true; regP = 0; return -4000; }
+  if (!comp) { regRun = false; return 0; }
+  if (regRun && (EI >= 0 || Thp > tgt + HYST)) { regRun = false; EI = Math.min(0, EI); }
+  if (!regRun && EI <= EI_START) { regRun = true; starts.push(t); }
+  if (!regRun) { regP = 0; return 0; }
+  const Pmax = bilin(HP85.max, S.Ta, Thp) * 1000, Pmin = bilin(HP85.min, S.Ta, Thp) * 1000;
+  // PI regulacija oko ciljnog polaza + vraćanje integrala; snaga se mijenja postupno (kompresor ubrzava ~5 %/s)
+  // regulator drži integral malo ispod nule (−10 °min), pa pri dovoljnom opterećenju kompresor radi neprekidno
+  const want = lastP.em + 1500 * (tgt - Thp) - 60 * (EI + 10);
+  const lim = Math.max(Pmin, Math.min(Pmax, want));
+  regP = regP <= 0 ? Pmin : regP + Math.max(-0.05 * Pmax * dt, Math.min(0.05 * Pmax * dt, lim - regP));
+  regP = Math.max(Pmin, Math.min(Pmax, regP));
+  return regP;
+}
+function hpPower(dt) {
+  if (S.reg) return regPower(dt);
+  if (defrostLeft > 0) return -4000;                        // odleđivanje uzima toplinu iz vode
+  if (!comp) return 0;
+  let P = S.P * 1000;
+  if (Thp > 60) P *= Math.max(0, (63 - Thp) / 3);           // granica polaza
+  return P;
+}
+
+// Uslojeni volumen vode (spremnik ili radijator): A[0] je vrh, A[n-1] dno.
+// o.jet: miješanje mlazom zbog brzine na ulazu; o.ua: gubitak prema okolini W/K; o.emit: snaga koju sloj predaje prostoru (W);
+// o.alpha: efektivna difuzija između slojeva; o.entrain: koliko vode mlaz povuče iz svakog sloja kroz koji prođe (udio protoka); o.trace: ako postoji, upisuje temperaturu mlaza duž puta (za crtanje)
+function strat(A, Vtot, Hm, dt, inflows, outflows, o) {
+  const n = A.length, Vl = Vtot / n;
+  const src = new Float64Array(n), srcE = new Float64Array(n), sink = new Float64Array(n);
+  const mixes = [];
+  if (o.trace) o.trace.fill(NaN);
+  for (const f of inflows) {
+    const p0 = f.port === 'top' ? 0 : n - 1, dir = f.port === 'top' ? 1 : -1;
+    let j = p0;
+    if (f.port === 'top') { while (j < n - 1 && A[j] > f.T + 0.05) j++; }     // hladnije propada
+    else { while (j > 0 && A[j] < f.T - 0.05) j--; }                         // toplije se diže
+    // uzgonski mlaz ("filling box"): na putu do sloja svoje temperature povlači vodu iz slojeva kroz koje prolazi
+    // i nosi je sa sobom; ti se slojevi popunjavaju strujanjem iz susjednih, pa se topla zona širi postupno od vrha
+    let Qp = f.q, Tp = f.T;
+    for (let l = p0; l !== j; l += dir) {
+      const qe = (o.entrain ?? 0) * f.q;
+      Tp = (Qp * Tp + qe * A[l]) / (Qp + qe); Qp += qe; sink[l] += qe;
+      if (o.trace) o.trace[l] = Tp;
+    }
+    src[j] += Qp; srcE[j] += Qp * Tp;
+    if (o.jet) {
+      const v = f.q / 1000 / portArea();
+      const reach = Math.max(1, Math.min(n - 1, Math.round(1 + v * (S.inlet === 'diff' ? 2 : 10) * 40 / (Hm * 30))));
+      mixes.push({ j: p0, dir, q: f.q * (S.inlet === 'diff' ? 0.15 : 0.8), reach });
+    }
+  }
+  for (const f of outflows) sink[f.port === 'top' ? 0 : n - 1] += f.q;
+  // advekcija (upwind) kroz granice slojeva; F[i] > 0 = prema dolje
+  const F = new Float64Array(n - 1); let acc = 0;
+  for (let i = 0; i < n - 1; i++) { acc += src[i] - sink[i]; F[i] = acc; }
+  const dT = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let e = srcE[i] - sink[i] * A[i];
+    if (i > 0) e += F[i - 1] > 0 ? F[i - 1] * A[i - 1] : F[i - 1] * A[i];
+    if (i < n - 1) e -= F[i] > 0 ? F[i] * A[i] : F[i] * A[i + 1];
+    dT[i] = e / Vl;
+  }
+  for (let i = 0; i < n; i++) A[i] += dt * dT[i];
+  for (const m of mixes) {
+    for (let k = 0; k < m.reach; k++) {
+      const a = m.j + k * m.dir, b = a + m.dir;
+      if (b < 0 || b >= n) break;
+      const w = m.q * (1 - k / m.reach) * dt / Vl, e = Math.min(0.5, w) * (A[b] - A[a]);
+      A[a] += e; A[b] -= e;
+    }
+  }
+  // difuzija, gubici, predaja topline
+  const dz = Hm / n, kd = Math.min(0.25, o.alpha * dt / (dz * dz));
+  for (let i = 0; i < n - 1; i++) { const e = kd * (A[i + 1] - A[i]); A[i] += e; A[i + 1] -= e; }
+  let Pout = 0;
+  for (let i = 0; i < n; i++) {
+    let w = 0;
+    if (o.ua) w += o.ua / n * (A[i] - T_AMB);
+    if (o.emit) { const we = o.emit(A[i]) / n; w += we; Pout += we; }
+    A[i] -= w * dt / (Vl * CV);
+  }
+  // uzgon: hladnije iznad toplijeg se izmiješa
+  for (let pass = 0; pass < n; pass++) {
+    let ch = false;
+    for (let i = 0; i < n - 1; i++) if (A[i] < A[i + 1] - 1e-4) { const m = (A[i] + A[i + 1]) / 2; A[i] = m; A[i + 1] = m; ch = true; }
+    if (!ch) break;
+  }
+  return Pout;
+}
+const ENTRAIN_PER_M = 2;   // mlaz po metru dizanja/propadanja povuče oko 2× svog protoka okolne vode
+const tankStep = (dt, inflows, outflows) => { const H = geom().H; return strat(T, S.V, H, dt, inflows, outflows, { jet: true, ua: uaTank(), alpha: ALPHA, entrain: ENTRAIN_PER_M * H / N }); };
+
+// Grijaća tijela: dovodna cijev (čep-protok) + radijatori kao uslojeni volumen s ulazom gore i izlazom dolje.
+// Hladnija voda (npr. pri odleđivanju) na ulazu propada kroz prve članke ravno na izlaz, a topla voda ostaje gore.
+const radTrace = new Float64Array(NR);
+function emStep(dt, q, Tin) {
+  const Vp = S.Vem * PIPE_SHARE / NP; let prev = Tin;
+  for (let k = 0; k < NP; k++) { Pp[k] += dt * q * (prev - Pp[k]) / Vp; prev = Pp[k]; }
+  return strat(R, S.Vem * (1 - PIPE_SHARE), RAD_H, dt, [{ q, T: Pp[NP - 1], port: 'top' }], [{ q, port: 'bottom' }], { emit: emitW, alpha: 1e-5, entrain: 0.04, trace: radTrace });
+}
+
+// Struja cirkulacijskih pumpi iz protoka: P = ρ·g·Q·H / η, otpor kruga H = H0·(Q / 1 m³/h)².
+// Unutarnja pumpa toplinske pumpe (elektronička, η 35 %) gura kroz svoj izmjenjivač (1,2 m pri 1 m³/h);
+// bez skretnice gura i kroz cijeli krug grijaćih tijela, a sa skretnicom taj dio preuzima sekundarna pumpa.
+const H_HP = 1.2;
+function pumpW(qm3h, H1, eta, floor) { if (qm3h <= 0) return 0; const H = H1 * qm3h * qm3h; return Math.max(floor, 1000 * 9.81 * (qm3h / 3600) * H / eta); }
+function pumpsW() {
+  const qp = S.qp, qs = S.cfg === 'sep' ? S.qs : 0;
+  const hp = pumpW(qp, H_HP + (S.cfg === 'sep' ? 0.1 : S.H0), 0.35, 3);
+  const sec = S.cfg === 'sep' ? (S.ptype === 'old' ? pumpW(qs, S.H0, 0.20, 30) : pumpW(qs, S.H0, 0.35, 4)) : 0;
+  return { hp, sec };
+}
+// COP pri danoj snagi (VWL 85/6): COP nije linearan s brzinom kompresora — najbolji je oko polovice raspona,
+// a prema najmanjoj i najvećoj snazi pada (~9 % ispod vrha). Krivulja prema modelu iz aroTHERM kalkulatora.
+function copAt(P, Tf) {
+  const Pmx = bilin(HP85.max, S.Ta, Tf) * 1000, Pmn = bilin(HP85.min, S.Ta, Tf) * 1000;
+  const f = Math.max(0, Math.min(1, Pmx > Pmn ? (P - Pmn) / (Pmx - Pmn) : 1));
+  const cMin = bilin(HP85.copMin, S.Ta, Tf), cMax = bilin(HP85.copMax, S.Ta, Tf);
+  return cMin + (cMax - cMin) * f + 0.088 * (cMin + cMax) / 2 * 4 * f * (1 - f);
+}
+let lastP = { hp: 0, em: 0 };
+function step(dt) {
+  if (S.defInt > 0 && comp && defrostLeft <= 0 && t - lastDefT >= S.defInt * 60) { defrostLeft = 240; lastDefT = t; }
+  const { qp, qs } = flows(); const P = hpPower(dt);
+  if (P > 0) { copNow = copAt(P, Thp); elecW = P / copNow; } else { copNow = 0; elecW = P < 0 ? 300 : 0; }
+  elecAcc += elecW * dt / 3600;   // Wh
+  const ports = portTemps();
+  // toplinska pumpa (mali volumen vode)
+  Thp += dt * (qp * (ports.hpIn - Thp) * CV + P) / (V_HP * CV);
+  const Pem = emStep(dt, qs, ports.emIn);
+  if (S.cfg === 'sep') tankStep(dt, [{ q: qp, T: Thp, port: 'top' }, { q: qs, T: R[NR - 1], port: 'bottom' }], [{ q: qs, port: 'top' }, { q: qp, port: 'bottom' }]);
+  else if (S.cfg === 'ret') tankStep(dt, [{ q: qp, T: R[NR - 1], port: inP() }], [{ q: qp, port: outP() }]);
+  else if (S.cfg === 'sup') tankStep(dt, [{ q: qp, T: Thp, port: inP() }], [{ q: qp, port: outP() }]);
+  if (defrostLeft > 0) { defrostLeft -= dt; if (defrostLeft <= 0) { defrostLeft = 0; defEndT = t; } }
+  const inLoss = S.inside && S.cfg !== 'none' ? uaTank() * (T.reduce((a, v) => a + v, 0) / N - T_AMB) : 0;
+  Troom += dt * (Pem + inLoss - Hb() * (Troom - S.Ta)) / (S.C * 3.6e6);
+  t += dt; lastP = { hp: P, em: Pem };
+}
+const inP = () => S.dir === 'up' ? 'bottom' : 'top', outP = () => S.dir === 'up' ? 'top' : 'bottom';
+const outT = () => outP() === 'top' ? T[0] : T[N - 1];
+function portTemps() {
+  const emOut = R[NR - 1];
+  switch (S.cfg) {
+    case 'sep': return { emIn: T[0], hpIn: T[N - 1], emOut };
+    case 'ret': return { emIn: Thp, hpIn: outT(), emOut };
+    case 'sup': return { emIn: outT(), hpIn: emOut, emOut };
+    default:    return { emIn: Thp, hpIn: emOut, emOut };
+  }
+}
+
+// ---------- crtanje ----------
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let W = 900, H = 430;
+function resize() {
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  W = r.width; H = W < 600 ? 520 : 500; cv.style.height = H + 'px';
+  cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+const STOPS = [[0, [47, 111, 179]], [0.25, [90, 160, 200]], [0.5, [232, 197, 71]], [0.72, [232, 131, 58]], [1, [201, 60, 26]]];
+// skala boja prati trenutni raspon temperatura (najmanje 6 K), da se vidi uslojavanje
+let cLo = 30, cHi = 40;
+// tijekom odleđivanja i 20 min nakon njega skala boja stoji, da se boje ne prebojaju; hladnija voda je tada najtamnije plava
+const scaleLocked = () => defrostLeft > 0 || t - defEndT < 1200;
+function updScale(snap) {
+  if (scaleLocked() && !snap) return;
+  let lo = Math.min(Thp, ...R, ...Pp), hi = Math.max(Thp, ...R, ...Pp);
+  if (S.cfg !== 'none') { lo = Math.min(lo, ...T); hi = Math.max(hi, ...T); }
+  // najtoplija točka je uvijek pri vrhu skale; ako je raspon manji od 6 K, skala se širi samo prema hladnom
+  // (pa ima mjesta i za hladnu vodu pri odleđivanju)
+  hi += 0.3; lo = Math.min(lo - 0.3, hi - 6);
+  const k = snap ? 1 : 0.02; cLo += (lo - cLo) * k; cHi += (hi - cHi) * k;
+}
+function tcol(x, a = 1) {
+  const u = Math.max(0, Math.min(1, (x - cLo) / (cHi - cLo)));
+  for (let i = 1; i < STOPS.length; i++) if (u <= STOPS[i][0]) {
+    const [u0, c0] = STOPS[i - 1], [u1, c1] = STOPS[i], f = (u - u0) / (u1 - u0);
+    return `rgba(${c0.map((c, k) => Math.round(c + (c1[k] - c) * f)).join(',')},${a})`;
+  }
+  return `rgba(201,60,26,${a})`;
+}
+const f1 = x => x.toFixed(1).replace('.', ',');
+function pipe(pts, temp, q, phase) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#d9d2c4'; ctx.lineWidth = 11; poly(pts); ctx.stroke();
+  ctx.strokeStyle = tcol(temp); ctx.lineWidth = 7; poly(pts); ctx.stroke();
+  if (q <= 0) return;
+  // čestice po cijevi
+  let L = 0; const seg = [];
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  const gap = 26, off = (phase * (8 + q * 60)) % gap;
+  for (let s = off; s < L; s += gap) {
+    let d = s, i = 0; while (i < seg.length && d > seg[i]) { d -= seg[i]; i++; }
+    if (i >= seg.length) break;
+    const a = pts[i], b = pts[i + 1], f = d / seg[i];
+    ctx.beginPath(); ctx.arc(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 1.8, 0, 7); ctx.fill();
+  }
+}
+function poly(p) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); }
+function label(x, y, txt, color = '#1f1c18', align = 'left') {
+  ctx.font = '600 12px ui-monospace, Menlo, Consolas, monospace'; ctx.textAlign = align;
+  const w = ctx.measureText(txt).width, px = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  ctx.fillStyle = 'rgba(247,244,238,.92)'; ctx.fillRect(px - 3, y - 11, w + 6, 15);
+  ctx.fillStyle = color; ctx.fillText(txt, x, y);
+}
+function small(x, y, txt, align = 'left') { ctx.font = '11px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle = '#5a544b'; ctx.textAlign = align; ctx.fillText(txt, x, y); }
+
+let phase = 0;
+function draw() {
+  ctx.clearRect(0, 0, W, H); updScale();
+  const narrow = W < 600;
+  const sceneH = narrow ? 300 : 300, top = 34;
+  // položaji
+  const hpX = 8, hpW = narrow ? 70 : 120, hpY = top + 90, hpH = 110;
+  const emW = narrow ? 64 : 130, emX = W - emW - 8, emY = top + 70, emH = 140;
+  const g = geom(), tankH = sceneH - 40, tankW = Math.max(48, Math.min(narrow ? 64 : 190, tankH / S.HD * (S.V < 100 ? 0.9 : 1)));
+  const tx = (W - tankW) / 2 - (narrow ? 0 : 30), ty = top + 10;
+  const fl = flows(), pt = portTemps();
+  const hpOutY = hpY + 22, hpInY = hpY + hpH - 22, emInY = emY + 20, emOutY = emY + emH - 20;
+  const tTop = ty + 14, tBot = ty + tankH - 14, botY = top + sceneH + 8;
+
+  // cijevi
+  if (S.cfg === 'sep') {
+    pipe([[hpX + hpW, hpOutY], [tx - 30, hpOutY], [tx - 30, tTop], [tx, tTop]], Thp, fl.qp, phase);
+    pipe([[tx, tBot], [tx - 30, tBot], [tx - 30, hpInY], [hpX + hpW, hpInY]], T[N - 1], fl.qp, phase);
+    pipe([[tx + tankW, tTop], [tx + tankW + 30, tTop], [tx + tankW + 30, emInY], [emX, emInY]], T[0], fl.qs, phase);
+    pipe([[emX, emOutY], [tx + tankW + 30, emOutY], [tx + tankW + 30, tBot], [tx + tankW, tBot]], pt.emOut, fl.qs, phase);
+  } else if (S.cfg === 'ret') {
+    const yIn = S.dir === 'up' ? tBot : tTop, yOut = S.dir === 'up' ? tTop : tBot;
+    pipe([[hpX + hpW, hpOutY], [tx - 50, hpOutY], [tx - 50, ty - 16], [tx + tankW + 50, ty - 16], [tx + tankW + 50, emInY], [emX, emInY]], Thp, fl.qp, phase);
+    pipe([[emX, emOutY], [tx + tankW + 30, emOutY], [tx + tankW + 30, yIn], [tx + tankW, yIn]], pt.emOut, fl.qp, phase);
+    pipe([[tx, yOut], [tx - 30, yOut], [tx - 30, hpInY], [hpX + hpW, hpInY]], outT(), fl.qp, phase);
+  } else if (S.cfg === 'sup') {
+    const yIn = S.dir === 'up' ? tBot : tTop, yOut = S.dir === 'up' ? tTop : tBot;
+    pipe([[hpX + hpW, hpOutY], [tx - 30, hpOutY], [tx - 30, yIn], [tx, yIn]], Thp, fl.qp, phase);
+    pipe([[tx + tankW, yOut], [tx + tankW + 30, yOut], [tx + tankW + 30, emInY], [emX, emInY]], outT(), fl.qp, phase);
+    pipe([[emX, emOutY], [emX - 20, emOutY], [emX - 20, botY], [hpX + hpW + 24, botY], [hpX + hpW + 24, hpInY], [hpX + hpW, hpInY]], pt.emOut, fl.qp, phase);
+  } else {
+    pipe([[hpX + hpW, hpOutY], [W / 2, hpOutY], [W / 2, emInY], [emX, emInY]], Thp, fl.qp, phase);
+    pipe([[emX, emOutY], [W / 2 + 20, emOutY], [W / 2 + 20, hpInY], [hpX + hpW, hpInY]], pt.emOut, fl.qp, phase);
+  }
+
+  // spremnik
+  if (S.cfg !== 'none') {
+    const lh = tankH / N;
+    ctx.save(); roundRect(tx, ty, tankW, tankH, 14); ctx.clip();
+    for (let i = 0; i < N; i++) { ctx.fillStyle = tcol(T[i]); ctx.fillRect(tx, ty + i * lh, tankW, lh + 0.6); }
+    // strelice neto protoka kroz spremnik
+    const net = S.cfg === 'sep' ? fl.qp - fl.qs : (S.dir === 'up' ? -fl.qp : fl.qp);
+    if (Math.abs(net) > 0.003) {
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      const dir = net > 0 ? 1 : -1, sp = Math.abs(net) / (S.V / 1000 / g.H * 1000) * tankH / g.H; // px/s pri 1×
+      const step = 34, off = ((phase * 40 * Math.min(4, Math.abs(net) * 3)) % step) * dir;
+      for (let y = ty - step; y < ty + tankH + step; y += step) {
+        const yy = y + off; arrow(tx + tankW / 2, yy, dir);
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#1f1c18'; ctx.lineWidth = 2; roundRect(tx, ty, tankW, tankH, 14); ctx.stroke();
+    // profil temperature
+    const px = tx + tankW + (narrow ? 6 : 64), pw = narrow ? 0 : 0;
+    small(tx + tankW / 2, ty + tankH + 16, `${S.V} L · Ø${Math.round(g.D * 100)} × ${Math.round(g.H * 100)} cm`, 'center');
+    label(tx + tankW / 2, ty + 18, f1(T[0]) + ' °C', '#1f1c18', 'center');
+    label(tx + tankW / 2, ty + tankH - 8, f1(T[N - 1]) + ' °C', '#1f1c18', 'center');
+  } else {
+    small(W / 2 + 10, top + sceneH / 2, 'bez spremnika', 'center');
+  }
+
+  // toplinska pumpa
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1f1c18'; ctx.lineWidth = 2;
+  roundRect(hpX, hpY, hpW, hpH, 8); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(hpX + hpW / 2, hpY + hpH / 2 - 6);
+  const fan = 20; ctx.beginPath(); ctx.arc(0, 0, fan, 0, 7); ctx.strokeStyle = '#5a544b'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.rotate((comp && lastP.hp > 0) || defrostLeft > 0 ? phase * (defrostLeft > 0 ? -3 : 6) : 0);
+  for (let k = 0; k < 3; k++) { ctx.rotate(2.094); ctx.beginPath(); ctx.ellipse(0, -9, 4, 9, 0, 0, 7); ctx.fillStyle = defrostLeft > 0 ? '#2f6fb3' : '#5a544b'; ctx.fill(); }
+  ctx.restore();
+  small(hpX + hpW / 2, hpY + hpH - 10, defrostLeft > 0 ? 'odleđivanje' : (comp && lastP.hp > 0) ? f1(lastP.hp / 1000) + ' kW' : (comp && S.reg) ? 'čeka (integral)' : 'isključen', 'center');
+  small(hpX, hpY - 8, narrow ? 'Pumpa' : 'Toplinska pumpa');
+
+  // grijaća tijela
+  ctx.strokeStyle = '#1f1c18'; ctx.lineWidth = 2;
+  const cols = narrow ? 4 : 6, cw = (emW - 10) / cols, lh = emH / NR;
+  for (let c = 0; c < cols; c++) {
+    const x0 = emX + 5 + c * cw;
+    ctx.save(); roundRect(x0, emY, cw - 4, emH, 5); ctx.clip();
+    for (let l = 0; l < NR; l++) {
+      // prvi članak: hladni mlaz koji propada prema izlazu
+      const v = c === 0 && !isNaN(radTrace[l]) ? radTrace[l] : R[l];
+      ctx.fillStyle = tcol(v, .9); ctx.fillRect(x0, emY + l * lh, cw - 4, lh + 0.6);
+    }
+    ctx.restore(); roundRect(x0, emY, cw - 4, emH, 5); ctx.stroke();
+  }
+  small(emX + emW, emY - 8, narrow ? 'Tijela' : 'Grijaća tijela', 'right');
+  label(emX + emW, emY - 26, (narrow ? '' : 'prostor ') + f1(Troom) + ' °C', '#2e7d4f', 'right');
+  small(emX + emW, emY + emH + 16, f1(lastP.em / 1000) + (narrow ? ' kW' : ' kW u prostor'), 'right');
+
+  // oznake temperatura
+  label(hpX + hpW + 6, hpOutY - 8, f1(Thp) + '°', '#c93c1a');
+  label(hpX + hpW + 6, hpInY + 18, f1(pt.hpIn) + '°', '#2f6fb3');
+  label(emX - 6, emInY - 8, f1(pt.emIn) + '°', '#b8601d', 'right');
+  label(emX - 6, emOutY + 18, f1(pt.emOut) + '°', '#3d7fae', 'right');
+  // ΔT između polaza i povrata
+  label(hpX + hpW + 6, (hpOutY + hpInY) / 2 + 5, (narrow ? 'Δ' : 'ΔT ') + f1(Thp - pt.hpIn) + (narrow ? '' : ' K'));
+  label(emX - 6, (emInY + emOutY) / 2 + 5, (narrow ? 'Δ' : 'ΔT ') + f1(pt.emIn - pt.emOut) + (narrow ? '' : ' K'), '#1f1c18', 'right');
+  if (S.cfg === 'sep' && !narrow) {
+    small(tx - 30, tTop - 10, f1(fl.qp * 3.6) + ' m³/h', 'right');
+    small(tx + tankW + 34, tTop - 10, f1(fl.qs * 3.6) + ' m³/h', 'left');
+  }
+
+  // skala boja
+  { const bw = narrow ? 100 : 140, bx = W - 16 - bw, by = narrow ? top + sceneH + 2 : 28;
+    for (let i = 0; i < bw; i++) { ctx.fillStyle = tcol(cLo + (cHi - cLo) * i / bw); ctx.fillRect(bx + i, by, 1, 8); }
+    small(bx, by + 20, f1(cLo) + '°'); small(bx + bw, by + 20, f1(cHi) + '°', 'right');
+    if (scaleLocked()) small(bx + bw, by + 34, 'skala boja stoji (odleđivanje)', 'right'); }
+  // graf
+  drawChart(16, top + sceneH + 34, W - 32, H - (top + sceneH + 34) - 10);
+  // vrijeme
+  ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle = '#5a544b'; ctx.textAlign = 'right';
+  const mm = Math.floor(t / 60), hh = Math.floor(mm / 60);
+  ctx.fillText(`t = ${hh}:${String(mm % 60).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`, W - 16, 20);
+  if (defrostLeft > 0) { ctx.fillStyle = '#2f6fb3'; ctx.textAlign = 'left'; ctx.fillText(`odleđivanje još ${Math.ceil(defrostLeft)} s`, 16, 20); }
+  else if (performance.now() < settleMsgUntil) { ctx.fillStyle = '#2e7d4f'; ctx.textAlign = 'left'; ctx.fillText('✓ ' + (narrow ? settleMsg.replace(' simuliranog vremena', '') : settleMsg), 16, 20); }
+}
+function arrow(x, y, dir) {
+  ctx.beginPath(); ctx.moveTo(x - 6, y - 4 * dir); ctx.lineTo(x, y + 4 * dir); ctx.lineTo(x + 6, y - 4 * dir); ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function drawChart(x, y, w, h) {
+  ctx.strokeStyle = '#e2dccf'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+  if (hist.length < 2) return;
+  const span = 3600, t1 = hist[hist.length - 1].t, t0 = Math.max(hist[0].t, t1 - span);
+  const pts = hist.filter(p => p.t >= t0);
+  let lo = 1e9, hi = -1e9;
+  for (const p of pts) for (const k of ['a', 'b', 'c', 'd', 'r']) { lo = Math.min(lo, p[k]); hi = Math.max(hi, p[k]); }
+  lo = Math.floor(lo - 1); hi = Math.ceil(hi + 1);
+  const X = tt => x + 34 + (tt - t0) / Math.max(60, t1 - t0) * (w - 44), Y = v => y + 6 + (hi - v) / (hi - lo) * (h - 22);
+  ctx.font = '11px ui-monospace, Menlo, Consolas, monospace'; ctx.fillStyle = '#5a544b'; ctx.textAlign = 'right';
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3; ctx.fillText(f1(v), x + 30, Y(v) + 4); ctx.strokeStyle = '#efeae0'; ctx.beginPath(); ctx.moveTo(x + 34, Y(v)); ctx.lineTo(x + w - 10, Y(v)); ctx.stroke(); }
+  ctx.textAlign = 'left'; ctx.fillText(`zadnjih ${Math.round((t1 - t0) / 60)} min`, x + 38, y + h - 4);
+  if (S.reg) {   // snaga pumpe (desna os, kW) kao siva površina
+    const pm = 12, YP = v => y + h - 16 - Math.max(0, v) / pm * (h - 30);
+    ctx.fillStyle = 'rgba(90,84,75,.13)'; ctx.beginPath(); ctx.moveTo(X(pts[0].t), YP(0));
+    pts.forEach(p => ctx.lineTo(X(p.t), YP(p.p ?? 0))); ctx.lineTo(X(pts[pts.length - 1].t), YP(0)); ctx.fill();
+    ctx.fillStyle = '#5a544b'; ctx.textAlign = 'right'; ctx.fillText('snaga pumpe (siva, 0–12 kW)', x + w - 12, y + h - 4);
+  }
+  const series = [['a', '#c93c1a'], ['b', '#e8833a'], ['c', '#5aa0c8'], ['d', '#2f6fb3'], ['r', '#2e7d4f']];
+  for (const [k, c] of series) {
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(X(p.t), Y(p[k])) : ctx.moveTo(X(p.t), Y(p[k]))); ctx.stroke();
+  }
+}
+
+// ---------- ispis ----------
+function updateOut() {
+  const pt = portTemps(), fl = flows();
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set('o_hps', f1(Thp) + ' °C'); set('o_ems', f1(pt.emIn) + ' °C'); set('o_emr', f1(pt.emOut) + ' °C'); set('o_hpr', f1(pt.hpIn) + ' °C');
+  if (S.reg) {
+    const tgt = flowTarget();
+    set('o_tgt', f1(tgt) + ' °C'); set('o_ei', Math.round(EI) + ' °min' + (regRun ? '' : ' · kompresor stoji'));
+    set('o_rng', f1(bilin(HP85.min, S.Ta, Thp)) + '–' + f1(bilin(HP85.max, S.Ta, Thp)) + ' kW');
+    set('o_cop', copNow ? f1(copNow) + ' / ' + (elecW / 1000).toFixed(2).replace('.', ',') + ' kW' : '–');
+    const wh = elecLog.filter(e => e.t > t - 3600).reduce((a, e) => a + e.wh, 0);
+    set('o_kwh', (wh / 1000).toFixed(2).replace('.', ',') + ' kWh'); set('o_starts', String(starts.filter(x => x > t - 3600).length));
+  }
+  set('o_room2', f1(Troom) + ' °C');
+  set('o_room', f1(Troom) + ' °C (' + f1(S.Tr) + ')'); set('o_load', f1(Hb() * (Troom - S.Ta) / 1000) + ' kW');
+  set('o_dt', f1(Thp - pt.hpIn) + ' / ' + f1(pt.emIn - pt.emOut) + ' K');
+  set('o_pw', f1(lastP.hp / 1000) + ' / ' + f1(lastP.em / 1000) + ' kW');
+  { const pw = pumpsW(); set('o_pumps', Math.round(pw.hp) + ' / ' + (S.cfg === 'sep' ? Math.round(pw.sec) + ' W' : '– W')); }
+  const Ekwh = S.cfg === 'none' ? 0 : [...T].reduce((s, x) => s + (x - 20), 0) * S.V / N * CV / 3.6e6;
+  set('o_e', S.cfg === 'none' ? '–' : f1(Ekwh).replace(/,(\d)$/, ',$1') + ' kWh');
+  set('o_v', S.cfg === 'none' ? '–' : (fl.qp / 1000 / portArea()).toFixed(2).replace('.', ',') + ' m/s (' + DN[S.dn][0] + ')');
+  // ocjena
+  const v = document.getElementById('verdict');
+  if (defrostLeft > 0) { v.className = 'verdict'; v.textContent = 'Odleđivanje: toplinska pumpa uzima toplinu iz vode. Pratite koliko pada polaz prema tijelima — tu spremnik pomaže.'; return; }
+  if (!comp) { v.className = 'verdict'; v.textContent = 'Kompresor je isključen — pratite koliko dugo spremnik i voda u sustavu drže temperaturu.'; return; }
+  // objašnjenje onoga što se vidi (brojke za COP su u usporedbi na vrhu)
+  const dMix = Thp - pt.emIn, dRet = pt.hpIn - pt.emOut;
+  let why = '';
+  if (S.cfg === 'sep' && dMix > 0.4) why = `Tijela dobivaju ${f1(dMix)} K hladniju vodu od polaza pumpe jer sekundar povlači više vode nego što pumpa daje — višak dolazi iz povrata.`;
+  else if (S.cfg === 'sep' && dRet > 0.4) why = `Sekundar povlači manje vode nego što pumpa daje, pa se dio polaza vraća ravno u pumpu (povrat ${f1(dRet)} K topliji).`;
+  else if (S.cfg === 'sep') why = 'Protoci su usklađeni — skretnica gotovo ne miješa polaz i povrat.';
+  else if (S.cfg === 'none') why = 'Izravni spoj — referenca za usporedbu.';
+  else why = 'Serijski spoj: nema miješanja, spremnik dodaje vodu (inerciju) u krug.';
+  v.className = 'verdict'; v.textContent = why;
+}
+
+// ---------- kontrole ----------
+document.querySelectorAll('.sl').forEach(el => {
+  const k = el.dataset.k, inp = el.querySelector('input');
+  inp.value = S[k]; el.querySelector('b').textContent = FMT[k](S[k]);
+  inp.addEventListener('input', () => { S[k] = +inp.value; el.querySelector('b').textContent = FMT[k](S[k]); syncUI(); markStale(); });
+});
+const $ = id => document.getElementById(id);
+$('cfg').onchange = e => { S.cfg = e.target.value; syncUI(); markStale(); };
+$('inlet').onchange = e => { S.inlet = e.target.value; markStale(); };
+$('dir').onchange = e => { S.dir = e.target.value; markStale(); };
+$('ctl').onchange = e => { S.ctl = e.target.value; offT = 0; syncUI(); markStale(); };
+$('inside').onchange = e => { S.inside = e.target.checked; markStale(); };
+$('ptype').onchange = e => { S.ptype = e.target.value; markStale(); };
+$('regOn').onchange = e => { S.reg = e.target.checked; EI = 0; regRun = true; regP = 0; syncUI(); markStale(); };
+$('preset').onchange = e => {
+  const p = PRESETS[e.target.value]; if (!p) return;
+  Object.assign(S, { Q50: 17.9, Vem: 60, Tr: 22, dir: 'down' }, p);
+  document.querySelectorAll('.sl').forEach(el => { const k = el.dataset.k; el.querySelector('input').value = S[k]; el.querySelector('b').textContent = FMT[k](S[k]); });
+  $('cfg').value = S.cfg; $('inlet').value = S.inlet; $('dir').value = S.dir; reset(); syncUI(); markStale(); e.target.value = '';
+};
+function syncUI() {
+  document.querySelector('[data-k="qs"]').classList.toggle('dis', S.cfg !== 'sep');
+  ['V', 'HD', 'dn'].forEach(k => document.querySelector(`[data-k="${k}"]`).classList.toggle('dis', S.cfg === 'none'));
+  $('inlet').disabled = S.cfg === 'none';
+  $('regBox').style.display = S.reg ? '' : 'none';
+  document.querySelector('[data-k="kc"]').classList.toggle('dis', S.ctl === 'room'); document.body.classList.toggle('reg-on', S.reg);
+  document.querySelector('[data-k="P"]').classList.toggle('dis', S.reg);
+  document.querySelector('[data-k="H0"]').classList.toggle('dis', S.cfg === 'none' && false);
+  $('ptype').disabled = S.cfg !== 'sep'; $('ptype').style.opacity = $('ptype').disabled ? .35 : 1;
+  $('dir').disabled = S.cfg !== 'ret' && S.cfg !== 'sup'; $('dir').style.opacity = $('dir').disabled ? .35 : 1;
+}
+let running = true;
+$('run').onclick = () => { running = !running; $('run').textContent = running ? '❚❚ pauza' : '▶ pokreni'; $('run').classList.toggle('on', running); };
+$('comp').onclick = () => { comp = !comp; $('comp').textContent = comp ? 'kompresor uklj.' : 'kompresor isklj.'; $('comp').classList.toggle('on', comp); };
+$('def').onclick = () => { if (defrostLeft > 0) defrostLeft = 0; else { defrostLeft = 240; lastDefT = t; } };
+$('reset').onclick = () => { reset(); };
+syncUI();
+
+// ---------- ustaljivanje: simulira unaprijed dok se temperature ne prestanu mijenjati ----------
+function dtLimit() {
+  const fl = flows(), qmax = Math.max(fl.qp, fl.qs, 0.01) * (1 + ENTRAIN_PER_M * geom().H + 0.04 * NR);
+  return Math.min(2, 0.4 * (S.V / N) / qmax, 0.3 * (S.Vem * PIPE_SHARE / NP) / qmax, 0.3 * (S.Vem * (1 - PIPE_SHARE) / NR) / qmax, 0.3 * V_HP / qmax);
+}
+function advance(sec) {
+  const dtMax = dtLimit(); let left = sec;
+  while (left > 1e-9) {
+    const d = Math.min(dtMax, left); step(d); left -= d;
+    if (t - lastSample >= 10) { const pt = portTemps(); hist.push({ t, a: Thp, b: pt.emIn, c: pt.emOut, d: pt.hpIn, r: Troom, p: lastP.hp / 1000 }); elecLog.push({ t, wh: elecAcc }); elecAcc = 0; lastSample = t; if (hist.length > 2000) hist.shift(); if (elecLog.length > 2000) elecLog.shift(); }
+  }
+}
+let settleMsg = '', settleMsgUntil = 0;
+function settle() {
+  defrostLeft = 0;
+  const snap = () => { const pt = portTemps(); return [Thp, pt.emIn, pt.emOut, pt.hpIn, ...(S.cfg === 'none' ? [] : [T[0], T[N >> 1], T[N - 1]])]; };
+  const t0 = t; let prev = snap(), ok = false;
+  for (let k = 0; k < 72; k++) {                       // najviše 12 h simuliranog vremena
+    advance(600);
+    const cur = snap(), d = Math.max(...cur.map((v, i) => Math.abs(v - prev[i])));
+    prev = cur;
+    if (d < 0.02 && (!comp || Math.abs(lastP.hp - lastP.em) < 0.02 * Math.max(1, lastP.hp))) { ok = true; break; }
+  }
+  const min = Math.round((t - t0) / 60);
+  const cyc = S.reg && starts.some(x => x > t - 7200);
+  settleMsg = ok ? `ustaljeno nakon ${min} min simuliranog vremena` : cyc ? `kompresor taktira — sustav nema mirno stanje (${min} min)` : `nakon ${min} min još se mijenja`;
+  settleMsgUntil = performance.now() + 6000; updScale(true);
+  updateOut();
+}
+
+// ---------- usporedba COP-a s izvedbom bez spremnika ----------
+// Oba slučaja kreću od istog početka, ustale se (3 h) pa se mjeri 3 h: toplina u prostor, struja kompresora,
+// odleđivanja i cirkulacijskih pumpi. Referenca bez spremnika dobije krivulju (ili snagu) takvu da tijela predaju
+// jednako topline kao trenutna izvedba, pa je usporedba COP-a poštena.
+const SNAP_KEYS = ['T', 'R', 'Pp', 'Thp', 't', 'lastDefT', 'defrostLeft', 'hist', 'lastSample', 'EI', 'regRun', 'regP', 'elecW', 'copNow', 'elecAcc', 'starts', 'elecLog', 'lastP', 'comp'];
+function snapshot() { return { S: { ...S }, v: { T: T.slice(), R: R.slice(), Pp: Pp.slice(), Thp, t, lastDefT, defrostLeft, hist: hist.slice(), lastSample, EI, regRun, regP, elecW, copNow, elecAcc, starts: starts.slice(), elecLog: elecLog.slice(), lastP: { ...lastP }, comp, Troom, offT, emAvg, defEndT } }; }
+function restore(sn) { Object.assign(S, sn.S); ({ T, R, Pp, Thp, t, lastDefT, defrostLeft, hist, lastSample, EI, regRun, regP, elecW, copNow, elecAcc, starts, elecLog, lastP, comp, Troom, offT, emAvg, defEndT } = sn.v); }
+function runCase(over, settleS = 3 * 3600, measS = 3 * 3600) {
+  Object.assign(S, over); reset(); comp = true;
+  const dtM = dtLimit();
+  // ustali: najmanje settleS, pa dalje dok se energija u vodi i kući ne prestane mijenjati (najviše 12 h)
+  const Ew = () => (T.reduce((a, v) => a + v, 0) * S.V / N + R.reduce((a, v) => a + v, 0) * S.Vem * (1 - PIPE_SHARE) / NR + Pp.reduce((a, v) => a + v, 0) * S.Vem * PIPE_SHARE / NP + Thp * V_HP) * CV + Troom * S.C * 3.6e6;
+  for (let x = 0; x < settleS; x += dtM) step(dtM);
+  for (let k = 0, e0 = Ew(); k < 18; k++) {
+    let pin = 0; for (let y = 0; y < 1800; y += dtM) { step(dtM); pin += Math.abs(lastP.hp) * dtM; }
+    const e1 = Ew(), rate = Math.abs(e1 - e0) / 1800; e0 = e1;
+    if (rate < 0.005 * Math.max(500, pin / 1800)) break;
+  }
+  const st0 = starts.length; let q = 0, ec = 0, ed = 0, th = 0, n = 0, rmin = 99, rmax = -99, rsum = 0;
+  for (let x = 0; x < measS; x += dtM) {
+    step(dtM); q += lastP.em * dtM;
+    if (S.inside && S.cfg !== 'none') q += uaTank() * (T.reduce((a, v) => a + v, 0) / N - T_AMB) * dtM;
+    if (defrostLeft > 0) ed += elecW * dtM; else ec += elecW * dtM;
+    th += Thp; rsum += Troom; n++; rmin = Math.min(rmin, Troom); rmax = Math.max(rmax, Troom);
+  }
+  const pw = pumpsW(), ep = (pw.hp + pw.sec) * measS;
+  const J = 3600 * 1000;   // J → kWh
+  return { q: q / J, ec: ec / J, ed: ed / J, ep: ep / J, pw, starts: starts.length - st0, thp: th / n, heatW: q / measS, rmin, rmax, rmean: rsum / n, hours: measS / 3600 };
+}
+const cop = r => r.q / (r.ec + r.ed + r.ep);   // ako je spremnik u grijanom prostoru, njegovi gubici su korisna toplina
+let cmpBusy = false, cmpStale = true;
+function markStale() { if (!cmpBusy && !cmpStale) { cmpStale = true; $('cmp').classList.add('stale'); } }
+async function runCompare() {
+  if (cmpBusy) return; cmpBusy = true;
+  const el = $('cmp'); el.className = 'cmp neutral'; el.innerHTML = '<span class="muted">Računam usporedbu… (ista kuća i ista zadana temperatura, s i bez spremnika)</span>';
+  await new Promise(r => setTimeout(r, 30));
+  const sn = snapshot(), base = { ...S };
+  try {
+    if (base.cfg === 'none') { el.className = 'cmp neutral'; el.innerHTML = 'Ovo je referentna izvedba (bez spremnika). Odaberite spremnik da vidite koliko pomaže ili odmaže COP-u.'; return; }
+    // uz regulaciju oba slučaja drže zadanu temperaturu prostora; kad kompresor taktira, mjeri se dulje (8 h)
+    const over = base.reg ? { ctl: 'room' } : {};
+    let A = runCase({ ...base, ...over });
+    await new Promise(r => setTimeout(r, 0));
+    let B = runCase({ ...base, ...over, cfg: 'none' });
+    if (A.starts + B.starts > 0) {
+      await new Promise(r => setTimeout(r, 0)); A = runCase({ ...base, ...over }, 3 * 3600, 8 * 3600);
+      await new Promise(r => setTimeout(r, 0)); B = runCase({ ...base, ...over, cfg: 'none' }, 3 * 3600, 8 * 3600);
+    }
+    const cA = cop(A), cB = cop(B), d = (cA / cB - 1) * 100;
+    const eB = B.ec + B.ed + B.ep, scale = A.q / B.q;   // svedi na istu toplinu
+    const dComp = -((A.ec + A.ed) - (B.ec + B.ed) * scale) / (eB * scale) * 100;
+    const dPump = -(A.ep - B.ep * scale) / (eB * scale) * 100;
+    const sign = x => (x >= 0 ? '+' : '−') + f1(Math.abs(x));
+    const c2 = x => x.toFixed(2).replace('.', ',');
+    const heatOk = Math.abs(A.heatW / B.heatW - 1) < 0.01;
+    el.className = 'cmp ' + (d > 0.5 ? 'good' : d < -0.5 ? 'bad' : 'neutral');
+    el.innerHTML = `<b>Ova izvedba: COP sustava ${c2(cA)} prema ${c2(cB)} bez spremnika → ${sign(d)} %</b>` +
+      ` &nbsp;(kompresor ${sign(dComp)} %, cirkulacijske pumpe ${sign(dPump)} %)` +
+      `<small>U prostor ${f1(A.heatW / 1000)} prema ${f1(B.heatW / 1000)} kW${heatOk ? '' : ' <b>— učin se razlikuje više od 1 %, usporedba nije pouzdana</b>'}` +
+      ` · prostor ${f1(A.rmin)}–${f1(A.rmax)} prema ${f1(B.rmin)}–${f1(B.rmax)} °C` +
+      ` · polaz pumpe ${f1(A.thp)} prema ${f1(B.thp)} °C · paljenja ${A.starts} prema ${B.starts} u ${A.hours} h · pumpe ${Math.round(A.pw.hp + A.pw.sec)} prema ${Math.round(B.pw.hp)} W` +
+      (base.reg && base.ctl !== 'room' ? ' · usporedba uz održavanje zadane temperature prostora' : '') +
+      (base.reg ? '' : ' · bez regulacije: ista snaga pumpe') +
+      `${base.defInt ? '' : ' · bez odleđivanja'}</small>`;
+  } finally { restore(sn); cmpBusy = false; cmpStale = false; updateOut(); }
+}
+$('cmpBtn') && ($('cmpBtn').onclick = runCompare);
+
+$('settle').onclick = () => { settle(); runCompare(); };
+// razmaknica = pauza (i gumbi ne zadržavaju fokus, da ih razmaknica ne bi slučajno pritisnula)
+document.querySelectorAll('.top button').forEach(b => b.addEventListener('click', () => b.blur()));
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range') return;
+  e.preventDefault(); $('run').click();
+});
+
+// ---------- petlja ----------
+let last = performance.now();
+function loop(now) {
+  const real = Math.min(0.1, (now - last) / 1000); last = now;
+  if (running) phase += real;   // animacija stoji tijekom pauze
+  if (running) advance(real * +$('speed').value);
+  draw(); $('def').classList.toggle('on', defrostLeft > 0);
+  if ((now | 0) % 4 === 0) updateOut();
+  requestAnimationFrame(loop);
+}
+addEventListener('resize', resize); resize(); requestAnimationFrame(loop);
+setInterval(updateOut, 250);
+</script>
+<script>
+(function(){const send=()=>parent.postMessage({tzHeight:Math.ceil(document.body.getBoundingClientRect().height)+2},'*');new ResizeObserver(send).observe(document.body);addEventListener('load',send);})();
+</script>
+</body>
+</html>
