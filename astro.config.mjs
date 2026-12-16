@@ -3,8 +3,8 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
-// Kad kupimo domenu, promijeniti SITE (ili postaviti varijablu SITE_URL na Netlifyju).
-const SITE = process.env.SITE_URL || 'https://termoznalac.netlify.app';
+// Glavna adresa stranice (može se nadjačati varijablom SITE_URL na Netlifyju).
+const SITE = process.env.SITE_URL || 'https://termoznalac.com';
 
 export default defineConfig({
   site: SITE,

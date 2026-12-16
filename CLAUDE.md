@@ -21,7 +21,7 @@ Blog o grijanju obiteljske kuće (toplinske pumpe, toplinski gubici, radijatori,
 | Ikone za slike za dijeljenje | `src/og-icons.ts` |
 | Slike za dijeljenje (1200×630) | generiraju se pri buildu: `src/pages/og/[slug].png.ts` |
 | SEO (JSON-LD, og, robots, sitemap) | `src/components/BaseHead.astro`, `src/pages/robots.txt.ts` |
-| Adresa stranice | `astro.config.mjs` (`SITE_URL`); zasad https://termoznalac.netlify.app |
+| Adresa stranice | `astro.config.mjs` (`SITE_URL`); https://termoznalac.com |
 
 ## Post — frontmatter
 
