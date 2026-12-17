@@ -82,32 +82,20 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const OUT = [-20, -15, -10, -7, -2, 2, 7];
+const OUT = [-20, -15, -12, -7, -2, 0, 2, 7];
 const FLOW = [35, 45, 55];
+const SRC = 'Vaillant, katalogový list 06-E2 aroTHERM plus (2021), tablice učinka u grijanju: najveći dopušteni broj okretaja kompresora za svaku vanjsku temperaturu, polaz 35, 45 i 55 °C.';
 
-// Tablice po vanjskoj temperaturi (redovi OUT) i polaznoj (stupci FLOW). null = proizvođač ne daje podatak.
+// Tablice po vanjskoj temperaturi (redovi OUT) i polaznoj (stupci FLOW). null = nema podatka.
+// Stupci u izvoru: [W35], [W45], [W55] -> ovdje se slažu po redovima.
+const col = (a, b, c) => a.map((v, i) => [v, b[i], c[i]]);
 const MODELS = [
-  { id:'post6', name:'Pumpa iz ovog posta (deklarirano 6 kW)',
-    src:'Tablica iz posta, stupac s najvećim brojem okretaja kompresora. Proizvođač daje samo podatke za polaz 45 °C.',
-    t:[[null,3.5,null],[null,4.3,null],[null,5.1,null],[null,5.6,null],[null,6.6,null],[null,7.5,null],[null,8.5,null]] },
-  { id:'pj5', name:'Panasonic Aquarea J, 5 kW (WH-MDC05J3E5)',
-    src:'Panasonic katalog Aquarea: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
-    t:[[null,null,null],[null,null,null],[null,null,null],[5.0,null,5.0],[null,null,null],[5.0,null,5.0],[5.0,null,5.0]] },
-  { id:'pj7', name:'Panasonic Aquarea J, 7 kW (WH-MDC07J3E5)',
-    src:'Panasonic katalog Aquarea: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
-    t:[[null,null,null],[null,null,null],[null,null,null],[6.8,null,6.3],[null,null,null],[7.0,null,6.3],[7.0,null,7.0]] },
-  { id:'pj9', name:'Panasonic Aquarea J, 9 kW (WH-MDC09J3E5)',
-    src:'Panasonic katalog Aquarea: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
-    t:[[null,null,null],[null,null,null],[null,null,null],[7.5,null,7.0],[null,null,null],[7.45,null,7.0],[9.0,null,8.95]] },
-  { id:'pl5', name:'Panasonic Aquarea L (R290), 5 kW (WH-WDG05LE5)',
-    src:'Panasonic katalog Aquarea 2025/26: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
-    t:[[null,null,null],[null,null,null],[null,null,null],[5.0,null,5.0],[null,null,null],[5.0,null,5.0],[5.0,null,5.0]] },
-  { id:'pl7', name:'Panasonic Aquarea L (R290), 7 kW (WH-WDG07LE5)',
-    src:'Panasonic katalog Aquarea 2025/26: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
-    t:[[null,null,null],[null,null,null],[null,null,null],[5.8,null,5.8],[null,null,null],[6.85,null,6.25],[7.0,null,7.0]] },
-  { id:'pl9', name:'Panasonic Aquarea L (R290), 9 kW (WH-WDG09LE5)',
-    src:'Panasonic katalog Aquarea 2025/26: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
-    t:[[null,null,null],[null,null,null],[null,null,null],[7.0,null,7.0],[null,null,null],[7.0,null,7.0],[9.0,null,8.9]] },
+  { id:'35-6', name:'Vaillant aroTHERM plus 3,5 kW (VWL 35/6)', src:SRC + ' Tablica za 3 kW.', t: col([2.7, 3.3, 3.7, 4.2, 5.0, 5.1, 5.2, 5.9], [2.5, 3.1, 3.4, 4.0, 4.7, 4.9, 5.2, 5.8], [2.1, 2.9, 3.2, 3.7, 4.3, 4.5, 4.8, 5.6]) },
+  { id:'55-6', name:'Vaillant aroTHERM plus 5 kW (VWL 55/6)', src:SRC + ' Tablica za 5 kW.', t: col([4.3, 4.9, 5.4, 6.2, 7.1, 7.2, 7.3, 8.0], [3.9, 4.5, 4.9, 5.6, 6.6, 6.9, 7.3, 7.9], [3.7, 4.5, 4.8, 5.5, 6.3, 6.6, 6.9, 7.6]) },
+  { id:'65-6', name:'Vaillant aroTHERM plus 6 kW (VWL 65/6)', src:SRC + ' Tablica za 6 kW.', t: col([3.7, 4.5, 5.0, 5.6, 6.8, 7.2, 7.6, 8.7], [3.3, 4.1, 4.6, 5.4, 6.3, 6.7, 7.1, 8.1], [3.1, 3.8, 4.2, 5.0, 5.9, 6.3, 6.6, 7.8]) },
+  { id:'75-6', name:'Vaillant aroTHERM plus 7 kW (VWL 75/6)', src:SRC + ' Tablica za 7 kW.', t: col([5.8, 6.6, 7.2, 8.0, 9.4, 9.9, 10.4, 12.3], [5.3, 6.1, 6.7, 7.8, 9.0, 9.5, 9.9, 11.6], [5.1, 5.9, 5.9, 6.9, 8.0, 8.5, 9.0, 9.1]) },
+  { id:'105-6', name:'Vaillant aroTHERM plus 10 kW (VWL 105/6)', src:SRC + ' Tablica za 10 kW.', t: col([7.3, 8.0, 8.7, 9.7, 11.7, 12.5, 13.3, 15.0], [6.8, 7.4, 8.2, 9.6, 11.2, 12.0, 12.8, 14.4], [6.4, 7.1, 7.7, 8.8, 10.0, 10.7, 11.4, 12.4]) },
+  { id:'125-6', name:'Vaillant aroTHERM plus 12 kW (VWL 125/6)', src:SRC + ' Tablica za 12 kW.', t: col([9.6, 10.4, 11.2, 12.7, 14.7, 15.6, 16.4, 17.9], [9.5, 10.1, 11.0, 12.5, 13.7, 14.5, 15.3, 16.8], [7.1, 7.8, 9.0, 10.9, 12.1, 12.8, 13.6, 14.7]) },
   { id:'own', name:'Moja pumpa — upisat ću sam', src:'Upišite maksimalni učinak svoje pumpe iz tablice proizvođača.',
     t: OUT.map(() => [null,null,null]) },
 ];
@@ -240,7 +228,7 @@ function draw(c, load, tp, tgr, have, biv) {
 $('model').addEventListener('change', (e) => load(e.target.value));
 ['tp', 'tf', 'loss', 'tgr'].forEach(id => $(id).addEventListener('input', calc));
 $('clear').addEventListener('click', () => { table = OUT.map(() => [null, null, null]); renderTable(); calc(); });
-load(MODELS[0].id);
+load('55-6');
 </script>
 <script>
 // javlja visinu stranici bloga da iframe nema unutarnji scroll
