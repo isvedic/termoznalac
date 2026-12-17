@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import PostIcon from '../components/PostIcon.astro';
 import { getPosts, formatDate, readingMinutes, tagSlug, type Post } from '../lib';
 
 export async function getStaticPaths() {
@@ -9,11 +10,12 @@ export async function getStaticPaths() {
 }
 const { post } = Astro.props as { post: Post };
 const { Content } = await render(post);
-const { title, description, date, updated, tags, draft } = post.data;
+const { title, description, date, updated, tags, draft, icon } = post.data;
 ---
 <Base title={title} description={description} article={{ published: date, modified: updated, tags }} image={`/og/${post.id}.png`}>
   <article class="wrap">
     <header class="post-head">
+      <PostIcon name={icon} size={64} />
       <p class="meta">
         <time datetime={date.toISOString()}>{formatDate(date)}</time>{" "}
         {updated && <> · ažurirano {formatDate(updated)}</>}
@@ -30,6 +32,7 @@ const { title, description, date, updated, tags, draft } = post.data;
 </Base>
 <style>
   .post-head { margin: 2.2rem 0 2rem; }
+  .post-head :global(.post-icon) { margin-bottom: 1rem; }
   h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.15; letter-spacing: -0.015em; margin: 0.3rem 0 0.8rem; }
   .back { margin-top: 3rem; }
 </style>

@@ -1,0 +1,21 @@
+---
+// Ikona posta (ista kao na slici za dijeljenje), prikazana na stranici.
+import { ICONS, type IconName } from '../og-icons';
+interface Props { name: IconName; size?: number; }
+const { name, size = 56 } = Astro.props;
+// gradijent u ikoni ima id="g"; svaka ikona na stranici treba svoj id
+const uid = `g-${name}-${Math.random().toString(36).slice(2, 8)}`;
+const svg = ICONS[name].replaceAll('id="g"', `id="${uid}"`).replaceAll('url(#g)', `url(#${uid})`);
+---
+<span class="post-icon" style={`--size:${size}px`} aria-hidden="true">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width={size} height={size} set:html={svg} />
+</span>
+<style>
+  /* svijetla podloga i u tamnom načinu, jer ikone imaju tamne obrube */
+  .post-icon {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: calc(var(--size) * 1.25); height: calc(var(--size) * 1.25);
+    border-radius: 14px; background: #f7f4ee; border: 1px solid var(--rule);
+  }
+  .post-icon svg { display: block; }
+</style>

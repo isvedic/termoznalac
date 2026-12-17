@@ -18,7 +18,7 @@ Blog o grijanju obiteljske kuće (toplinske pumpe, toplinski gubici, radijatori,
 | Shema frontmattera | `src/content.config.ts` |
 | Interaktivni kalkulatori i simulatori | `public/interaktivno/<ime>.html` — samostalne HTML datoteke |
 | Ugradnja u post | komponenta `src/components/Interaktivno.astro` |
-| Ikone za slike za dijeljenje | `src/og-icons.ts` |
+| Ikone postova (na stranici i na slikama za dijeljenje) | `src/og-icons.ts`, prikaz: `src/components/PostIcon.astro` |
 | Slike za dijeljenje (1200×630) | generiraju se pri buildu: `src/pages/og/[slug].png.ts` |
 | SEO (JSON-LD, og, robots, sitemap) | `src/components/BaseHead.astro`, `src/pages/robots.txt.ts` |
 | Adresa stranice | `astro.config.mjs` (`SITE_URL`); https://termoznalac.com |
