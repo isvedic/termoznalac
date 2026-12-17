@@ -3,8 +3,10 @@ title: Snaga toplinske pumpe
 description: Deklarirana snaga toplinske pumpe malo govori. Bez projektne vanjske temperature, gubitaka objekta i polazne temperature ne znate je li pumpa dovoljna.
 date: 2025-03-18T23:11:27+01:00
 icon: ciklus
-tags: [toplinska pumpa, dimenzioniranje]
+tags: [toplinska pumpa, dimenzioniranje, kalkulator]
 ---
+
+import Interaktivno from '../../components/Interaktivno.astro';
 
 Kada čujem da netko priča o toplinskim pumpama i prvo što spomene koja je jačina pumpe ili kaže da ima kuću od 150 kvadrata i kolika mu jačina treba lagano mi se digne kosa na glavi. Obično se ni ne upuštam u razgovor sa takvim ljudima jer im je jako teško objasniti šta to znači jačina toplinske pumpe.
 
@@ -21,5 +23,11 @@ Koja pokazuje 4 vrlo poznata proizvođača toplinskih pumpi i njihovih modela sa
 Kako se i vidi u tablici na projektnoj vanjskoj temperaturi za moju lokaciju od -14 je maksimalna snaga 4,5 kW a potrebe mog objekta su 4,4 kW sto bi trebalo biti dovoljno ako je polazna temperatura 45. Inače je ovo toplinska pumpa koja je deklarirana kao 6 kW.
 
 Da ponovimo, kako bi znali da li snaga toplinske pumpe zadovoljava vaše potrebe morate znati **projektnu vanjsku temperaturu, gubitke objekta i polaznu temperaturu vode** iz pumpe jer bez toga nećete moći pogledati u kojim uvjetima je potrebna snaga.
+
+## Provjerite svoju pumpu
+
+U kalkulatoru ispod odaberite pumpu, upišite projektnu vanjsku temperaturu, polaznu temperaturu koja vam treba na toj vanjskoj temperaturi i gubitke kuće. Vidjet ćete daje li pumpa dovoljno i ispod koje vanjske temperature više ne može sama (bivalentna točka). Ako vaše pumpe nema na popisu, odaberite zadnju opciju i prepišite tablicu maksimalnog učinka iz tehničkih podataka proizvođača. Pazite da su to podaci o maksimalnom učinku, a ne deklarirana snaga.
+
+<Interaktivno src="/interaktivno/snaga-toplinske-pumpe.html" naslov="Je li toplinska pumpa dovoljna?" visina={820} />
 
 Naravno da ove tablice treba uzeti sa dozom rezerve jer proizvođač nije naveo koja je bila vlaga u zraku i koliko je puta bio defrost pa zbog toga treba pripaziti ne oslanjati sa ne brojke u potpunosti…

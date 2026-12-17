@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Je li toplinska pumpa dovoljna? · TermoZnalac</title>
+<style>
+  :root { --ink:#1f1c18; --ink2:#5a544b; --rule:#e2dccf; --bg:#fff; --soft:#f7f4ee; --warm:#d4501c; --cold:#2f6fb3; --ok:#2e7d4f;
+    --mono:ui-monospace, Menlo, Consolas, monospace; --sans:system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font:15px/1.45 var(--sans); color:var(--ink); background:var(--bg); }
+  h3 { font:600 13px var(--mono); text-transform:uppercase; letter-spacing:.04em; color:var(--ink2); margin:18px 0 8px; }
+  h3:first-child { margin-top:0; }
+  .grid { display:grid; grid-template-columns: minmax(0,1fr) 300px; gap:24px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  input, select { font:14px var(--mono); padding:4px 6px; border:1px solid var(--rule); border-radius:4px; background:#fff; color:var(--ink); }
+  select { width:100%; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row label { flex:1 1 150px; font-size:13px; color:var(--ink2); }
+  .row label input { display:block; margin-top:3px; width:110px; text-align:right; }
+  .hint { font-size:12px; color:var(--ink2); margin:6px 0 0; }
+  table.cap { border-collapse:collapse; margin-top:4px; }
+  table.cap th { font:500 11px var(--mono); color:var(--ink2); padding:3px 4px; text-align:center; }
+  table.cap th.rh { text-align:right; padding-right:8px; }
+  table.cap td { padding:2px; }
+  table.cap input { width:58px; text-align:right; font-size:13px; padding:3px 4px; }
+  table.cap td.hl input { border-color:var(--warm); background:#fff6f1; }
+  .card { background:var(--soft); border:1px solid var(--rule); border-radius:8px; padding:16px; position:sticky; top:12px; }
+  .thermal { height:3px; background:linear-gradient(90deg,#2f6fb3,#5aa0c8,#e8c547,#e8833a,#c93c1a); border-radius:2px; margin-bottom:12px; }
+  .verdict { font:600 22px/1.2 var(--mono); margin:2px 0 10px; }
+  .verdict.ok { color:var(--ok); } .verdict.tight { color:#b07a12; } .verdict.no { color:var(--warm); } .verdict.na { color:var(--ink2); font-size:16px; }
+  .kv { display:flex; justify-content:space-between; gap:8px; font:13px var(--mono); padding:4px 0; border-bottom:1px solid var(--rule); }
+  .kv span:first-child { color:var(--ink2); }
+  .kv b { font-weight:600; white-space:nowrap; }
+  .note { font-size:12px; color:var(--ink2); margin-top:12px; }
+  .chart { margin-top:16px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font:11px var(--mono); fill:var(--ink2); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font:12px var(--mono); color:var(--ink2); margin-top:6px; }
+  .legend i { display:inline-block; width:18px; height:0; border-top:2px solid; vertical-align:middle; margin-right:5px; }
+  .btn { font:12px var(--mono); border:1px dashed var(--rule); background:none; padding:4px 9px; border-radius:4px; cursor:pointer; color:var(--ink2); margin-top:6px; }
+  .btn:hover { color:var(--warm); }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div>
+    <h3>Toplinska pumpa</h3>
+    <select id="model"></select>
+    <p class="hint" id="src"></p>
+
+    <h3>Uvjeti</h3>
+    <div class="row">
+      <label>Projektna vanjska temperatura (°C)<input id="tp" type="number" value="-14" step="1" min="-25" max="5"></label>
+      <label>Polazna temperatura pri projektnoj (°C)<input id="tf" type="number" value="45" step="1" min="30" max="60"></label>
+      <label>Toplinski gubici objekta (kW)<input id="loss" type="number" value="4.4" step="0.1" min="0.5"></label>
+      <label>Granica grijanja (°C)<input id="tgr" type="number" value="15" step="1" min="10" max="20"></label>
+    </div>
+    <p class="hint">Gubitke možete izračunati u <a href="/izracun-toplinskih-gubitaka/" target="_top">kalkulatoru toplinskih gubitaka</a>. Granica grijanja je vanjska temperatura iznad koje kuća više ne treba grijanje.</p>
+
+    <h3>Maksimalni učinak pumpe (kW)</h3>
+    <table class="cap" id="cap"></table>
+    <p class="hint">Vrijednosti su iz tablice proizvođača. Možete ih promijeniti ili upisati podatke svoje pumpe — tražite tablicu <em>maksimalnog</em> ogrjevnog učinka po vanjskoj i polaznoj temperaturi (najčešće u tehničkim podacima ili uputama za projektiranje). Prazno polje znači da podatak ne postoji.</p>
+    <button class="btn" id="clear">obriši tablicu</button>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="thermal"></div>
+      <div class="verdict na" id="verdict">–</div>
+      <div class="kv"><span>Potrebno pri projektnoj</span><b id="need">–</b></div>
+      <div class="kv"><span>Pumpa daje</span><b id="have">–</b></div>
+      <div class="kv"><span>Razlika</span><b id="diff">–</b></div>
+      <div class="kv"><span>Bivalentna točka</span><b id="biv">–</b></div>
+      <div class="chart"><svg id="svg" viewBox="0 0 300 210" role="img" aria-label="Učinak pumpe i potrebna snaga po vanjskoj temperaturi"></svg>
+        <div class="legend"><span><i style="border-color:var(--warm)"></i>učinak pumpe</span><span><i style="border-color:var(--cold);border-top-style:dashed"></i>potrebno kući</span><span>os x: vanjska temp. °C</span></div>
+      </div>
+      <p class="note">Bivalentna točka je vanjska temperatura ispod koje pumpa sama više ne pokriva gubitke. Tablice proizvođača treba uzeti s rezervom: ne kažu kolika je bila vlaga ni koliko je bilo odmrzavanja, a ono oko 0 °C zna pojesti i 10–20 % učinka. Služi za provjeru, ne zamjenjuje projekt.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const OUT = [-20, -15, -10, -7, -2, 2, 7];
+const FLOW = [35, 45, 55];
+
+// Tablice po vanjskoj temperaturi (redovi OUT) i polaznoj (stupci FLOW). null = proizvođač ne daje podatak.
+const MODELS = [
+  { id:'post6', name:'Pumpa iz ovog posta (deklarirano 6 kW)',
+    src:'Tablica iz posta, stupac s najvećim brojem okretaja kompresora. Proizvođač daje samo podatke za polaz 45 °C.',
+    t:[[null,3.5,null],[null,4.3,null],[null,5.1,null],[null,5.6,null],[null,6.6,null],[null,7.5,null],[null,8.5,null]] },
+  { id:'pj5', name:'Panasonic Aquarea J, 5 kW (WH-MDC05J3E5)',
+    src:'Panasonic katalog Aquarea: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
+    t:[[null,null,null],[null,null,null],[null,null,null],[5.0,null,5.0],[null,null,null],[5.0,null,5.0],[5.0,null,5.0]] },
+  { id:'pj7', name:'Panasonic Aquarea J, 7 kW (WH-MDC07J3E5)',
+    src:'Panasonic katalog Aquarea: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
+    t:[[null,null,null],[null,null,null],[null,null,null],[6.8,null,6.3],[null,null,null],[7.0,null,6.3],[7.0,null,7.0]] },
+  { id:'pj9', name:'Panasonic Aquarea J, 9 kW (WH-MDC09J3E5)',
+    src:'Panasonic katalog Aquarea: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
+    t:[[null,null,null],[null,null,null],[null,null,null],[7.5,null,7.0],[null,null,null],[7.45,null,7.0],[9.0,null,8.95]] },
+  { id:'pl5', name:'Panasonic Aquarea L (R290), 5 kW (WH-WDG05LE5)',
+    src:'Panasonic katalog Aquarea 2025/26: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
+    t:[[null,null,null],[null,null,null],[null,null,null],[5.0,null,5.0],[null,null,null],[5.0,null,5.0],[5.0,null,5.0]] },
+  { id:'pl7', name:'Panasonic Aquarea L (R290), 7 kW (WH-WDG07LE5)',
+    src:'Panasonic katalog Aquarea 2025/26: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
+    t:[[null,null,null],[null,null,null],[null,null,null],[5.8,null,5.8],[null,null,null],[6.85,null,6.25],[7.0,null,7.0]] },
+  { id:'pl9', name:'Panasonic Aquarea L (R290), 9 kW (WH-WDG09LE5)',
+    src:'Panasonic katalog Aquarea 2025/26: deklarirani učinak pri A+7, A+2 i A−7, polaz 35 i 55 °C. Ispod −7 °C katalog ne daje podatke.',
+    t:[[null,null,null],[null,null,null],[null,null,null],[7.0,null,7.0],[null,null,null],[7.0,null,7.0],[9.0,null,8.9]] },
+  { id:'own', name:'Moja pumpa — upisat ću sam', src:'Upišite maksimalni učinak svoje pumpe iz tablice proizvođača.',
+    t: OUT.map(() => [null,null,null]) },
+];
+
+let table = [];
+
+$('model').innerHTML = MODELS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+
+function load(id) {
+  const m = MODELS.find(x => x.id === id);
+  table = m.t.map(r => r.slice());
+  $('src').textContent = m.src;
+  renderTable();
+  calc();
+}
+
+function renderTable() {
+  let h = '<tr><th class="rh">vani \\ polaz</th>' + FLOW.map(f => `<th>${f} °C</th>`).join('') + '</tr>';
+  OUT.forEach((o, i) => {
+    h += `<tr><th class="rh">${o > 0 ? '+' + o : o} °C</th>` + FLOW.map((f, j) =>
+      `<td id="c${i}_${j}"><input type="number" step="0.1" min="0" data-i="${i}" data-j="${j}" value="${table[i][j] ?? ''}" aria-label="učinak pri ${o} °C vani i ${f} °C polaza"></td>`).join('') + '</tr>';
+  });
+  $('cap').innerHTML = h;
+  $('cap').querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
+    const v = inp.value.trim() === '' ? null : parseFloat(inp.value.replace(',', '.'));
+    table[+inp.dataset.i][+inp.dataset.j] = (v === null || isNaN(v)) ? null : v;
+    calc();
+  }));
+}
+
+// učinak u jednom redu pri polaznoj temperaturi tf
+function rowAt(row, tf) {
+  const pts = FLOW.map((f, j) => [f, row[j]]).filter(p => p[1] != null);
+  if (!pts.length) return null;
+  if (tf <= pts[0][0]) return pts[0][1];               // niži polaz: pumpa daje barem toliko (konzervativno)
+  if (tf > pts[pts.length - 1][0]) return null;        // viši polaz od podataka: ne znamo
+  for (let k = 0; k < pts.length - 1; k++) {
+    const [f1, v1] = pts[k], [f2, v2] = pts[k + 1];
+    if (tf >= f1 && tf <= f2) return v1 + (v2 - v1) * (tf - f1) / (f2 - f1);
+  }
+  return pts[pts.length - 1][1];
+}
+
+function curve(tf) {
+  return OUT.map((o, i) => [o, rowAt(table[i], tf)]).filter(p => p[1] != null);
+}
+
+// učinak pri vanjskoj temperaturi t (samo unutar raspona podataka)
+function capAt(c, t) {
+  if (!c.length) return null;
+  if (t < c[0][0]) return null;                          // hladnije od podataka: ne znamo
+  if (t > c[c.length - 1][0]) return c[c.length - 1][1]; // toplije: pumpa daje barem toliko
+  for (let k = 0; k < c.length - 1; k++) {
+    const [t1, v1] = c[k], [t2, v2] = c[k + 1];
+    if (t >= t1 && t <= t2) return v1 + (v2 - v1) * (t - t1) / (t2 - t1);
+  }
+  return c[c.length - 1][1];
+}
+
+const fmt = (x) => x.toFixed(1).replace('.', ',').replace('-', '−');
+const deg = (t) => String(t).replace('-', '−');
+
+function calc() {
+  const tp = +$('tp').value, tf = +$('tf').value, loss = +$('loss').value, tgr = +$('tgr').value;
+  const load = (t) => Math.max(0, loss * (tgr - t) / (tgr - tp));
+  const c = curve(tf);
+  const have = capAt(c, tp);
+
+  // istakni ćelije koje se koriste
+  OUT.forEach((o, i) => FLOW.forEach((f, j) => $(`c${i}_${j}`).classList.remove('hl')));
+
+  $('need').textContent = fmt(loss) + ' kW';
+  const v = $('verdict');
+  if (have == null) {
+    $('have').textContent = 'nema podatka';
+    $('diff').textContent = '–';
+    v.className = 'verdict na';
+    if (!c.length) v.textContent = `Za polaz ${tf} °C nema podataka u tablici.`;
+    else v.textContent = `Tablica ne seže do ${deg(tp)} °C (najniže: ${deg(c[0][0])} °C). Upišite podatke proizvođača za nižu temperaturu.`;
+  } else {
+    const d = have - loss, r = d / loss;
+    $('have').textContent = fmt(have) + ' kW';
+    $('diff').textContent = (d >= 0 ? '+' : '−') + fmt(Math.abs(d)) + ' kW (' + (r >= 0 ? '+' : '−') + Math.round(Math.abs(r) * 100) + ' %)';
+    if (r >= 0.1) { v.className = 'verdict ok'; v.textContent = 'Dovoljno, s rezervom'; }
+    else if (r >= 0) { v.className = 'verdict tight'; v.textContent = 'Dovoljno, ali na rubu'; }
+    else { v.className = 'verdict no'; v.textContent = `Nedostaje ${fmt(-d)} kW`; }
+    // istakni redove oko tp
+    const lo = OUT.filter(o => o <= tp).pop(), hi = OUT.find(o => o >= tp);
+    [lo, hi].forEach(o => { const i = OUT.indexOf(o); if (i >= 0) FLOW.forEach((f, j) => { if (table[i][j] != null) $(`c${i}_${j}`).classList.add('hl'); }); });
+  }
+
+  // bivalentna točka: najviša temperatura ispod koje pumpa ne pokriva gubitke
+  let biv = null;
+  for (let t = tgr; t >= -25; t -= 0.1) {
+    const cap = capAt(c, t);
+    if (cap == null) break;
+    if (cap < load(t)) { biv = t; break; }
+  }
+  if (biv != null) $('biv').textContent = fmt(Math.round(biv * 2) / 2) + ' °C';
+  else if (!c.length) $('biv').textContent = '–';
+  else if (c[0][0] > -25) $('biv').textContent = `ispod ${deg(c[0][0])} °C (dalje nema podataka)`;
+  else $('biv').textContent = 'ispod −25 °C';
+
+  draw(c, load, tp, tgr, have, biv);
+}
+
+function draw(c, load, tp, tgr, have, biv) {
+  const W = 300, H = 210, L = 30, R = 8, T = 8, B = 24;
+  const xmin = -25, xmax = 15;
+  const ymax = Math.max(4, Math.ceil(Math.max(load(xmin), ...c.map(p => p[1]), 0) + 1));
+  const X = (t) => L + (t - xmin) / (xmax - xmin) * (W - L - R);
+  const Y = (v) => T + (1 - v / ymax) * (H - T - B);
+  let s = '';
+  const ystep = ymax > 12 ? 4 : 2;
+  for (let v = 0; v <= ymax; v += ystep) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee8dc"/><text x="${L - 4}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let t = -25; t <= 15; t += 5) s += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`;
+  s += `<text x="${L}" y="${T + 2}" dy="6" dx="4">kW</text>`;
+  // projektna temperatura
+  s += `<line x1="${X(tp)}" x2="${X(tp)}" y1="${T}" y2="${H - B}" stroke="#bbb" stroke-dasharray="2 3"/>`;
+  // potreba kuće
+  s += `<line x1="${X(xmin)}" y1="${Y(load(xmin))}" x2="${X(tgr)}" y2="${Y(0)}" stroke="#2f6fb3" stroke-width="2" stroke-dasharray="5 4"/>`;
+  // učinak pumpe
+  if (c.length > 1) s += `<polyline fill="none" stroke="#d4501c" stroke-width="2" points="${c.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`;
+  c.forEach(p => s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.5" fill="#d4501c"/>`);
+  if (have != null) s += `<circle cx="${X(tp)}" cy="${Y(have)}" r="4" fill="none" stroke="#1f1c18" stroke-width="1.5"/>`;
+  if (biv != null) s += `<circle cx="${X(biv)}" cy="${Y(load(biv))}" r="4" fill="#fff" stroke="#2f6fb3" stroke-width="2"/>`;
+  $('svg').innerHTML = s;
+}
+
+$('model').addEventListener('change', (e) => load(e.target.value));
+['tp', 'tf', 'loss', 'tgr'].forEach(id => $(id).addEventListener('input', calc));
+$('clear').addEventListener('click', () => { table = OUT.map(() => [null, null, null]); renderTable(); calc(); });
+load(MODELS[0].id);
+</script>
+<script>
+// javlja visinu stranici bloga da iframe nema unutarnji scroll
+(function(){const send=()=>parent.postMessage({tzHeight:Math.ceil(document.body.getBoundingClientRect().height)+2},'*');new ResizeObserver(send).observe(document.body);addEventListener('load',send);})();
+</script>
+</body>
+</html>
