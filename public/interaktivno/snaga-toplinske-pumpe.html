@@ -107,6 +107,7 @@ $('model').innerHTML = MODELS.map(m => `<option value="${m.id}">${m.name}</optio
 function load(id) {
   const m = MODELS.find(x => x.id === id);
   table = m.t.map(r => r.slice());
+  $('model').value = id;
   $('src').textContent = m.src;
   renderTable();
   calc();
@@ -116,7 +117,7 @@ function renderTable() {
   let h = '<tr><th class="rh">vani \\ polaz</th>' + FLOW.map(f => `<th>${f} °C</th>`).join('') + '</tr>';
   OUT.forEach((o, i) => {
     h += `<tr><th class="rh">${o > 0 ? '+' + o : o} °C</th>` + FLOW.map((f, j) =>
-      `<td id="c${i}_${j}"><input type="number" step="0.1" min="0" data-i="${i}" data-j="${j}" value="${table[i][j] ?? ''}" aria-label="učinak pri ${o} °C vani i ${f} °C polaza"></td>`).join('') + '</tr>';
+      `<td id="c${i}_${j}"><input type="number" step="0.1" min="0" data-i="${i}" data-j="${j}" value="${table[i][j] == null ? '' : table[i][j].toFixed(1)}" aria-label="učinak pri ${o} °C vani i ${f} °C polaza"></td>`).join('') + '</tr>';
   });
   $('cap').innerHTML = h;
   $('cap').querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
