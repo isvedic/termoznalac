@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toplinska masa kuće · TermoZnalac</title>
+<meta name="claude:search" content="Kalkulator toplinske mase (akumulacije topline) obiteljske kuće. Upišu se mjere kuće i odabere po jedan materijal za pod, vanjske zidove, unutarnje zidove i plafon. Prikazuje toplinski kapacitet, vremensku konstantu, krivulju hlađenja nakon isključenja grijanja i presjek kuće s aktivnom masom.">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#16202b,#e6ecf2);--muted:light-dark(#5b6876,#98a6b4);--line:light-dark(#dbe1e7,#26323e);
+  --field:light-dark(#1f3a56,#16283b);--field-ink:#eef4fa;--field-muted:#a9bed3;--heat:light-dark(#d9541e,#f07a43);--soft:light-dark(#f3f5f7,#16202b);
+  --brick:light-dark(#c7836a,#9c5e48);--conc:light-dark(#a9b0b6,#6c757d);--ins:light-dark(#f2d64b,#b59d2a);--wood:light-dark(#c9a36b,#8d6e3f);--plas:light-dark(#d9d0c3,#57524b);
+  --fb:"Barlow",system-ui,sans-serif;--fh:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;--fm:"IBM Plex Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip}
+.band{padding:clamp(22px,3vw,44px) max(3vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 var(--fh);margin:0 0 8px;text-wrap:balance}
+h2{font:600 26px/1.15 var(--fh);margin:0 0 6px}
+h3{font:600 18px/1.2 var(--fh);margin:0}
+.lede{margin:0;color:var(--muted);max-width:68ch}
+.num{font-family:var(--fm);font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;color:var(--muted);margin:0}
+label.f{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:14px;color:var(--muted)}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+input{font-family:var(--fm)}
+button{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--heat)}
+:focus-visible{outline:2px solid var(--heat);outline-offset:2px}
+[hidden]{display:none!important}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);margin-top:20px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.in{background:var(--soft);padding:20px;display:flex;flex-direction:column;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.in h3:not(:first-child){margin-top:8px}
+.out{display:flex;flex-direction:column}
+.res{background:var(--field);color:var(--field-ink);padding:20px 22px;display:grid;gap:14px}
+.res small{display:block;color:var(--field-muted);font-size:14px}
+.three{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;align-items:end}
+.big{font:500 clamp(32px,4vw,46px)/1.05 var(--fm);letter-spacing:-.02em;white-space:nowrap}
+.big span{font-size:.42em;color:var(--field-muted);letter-spacing:0;margin-left:6px}
+.mid{font:500 26px/1.2 var(--fm)}
+.res p{margin:0;font-size:15px}.res b{color:#ffd2b8}
+.chart{padding:16px 18px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.fig{position:relative;min-height:260px;flex:1}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ax{font:13px var(--fm);fill:var(--muted)}
+.tip{position:absolute;top:8px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;pointer-events:none;white-space:nowrap}
+.hrs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;font-size:13px;text-align:center;border-top:1px solid var(--line);padding-top:8px}
+.hrs b{display:block;font:500 15px var(--fm)}.hrs span{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:center;margin-top:16px}
+#house{display:block;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted);margin-top:8px}
+i.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;gap:14px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline}
+.bar small{grid-column:1/-1;color:var(--muted);font-size:14px}
+.bar em{grid-column:1/-1;height:7px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar em i{display:block;height:100%;background:var(--heat);border-radius:4px}
+details{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:500}
+summary::before{content:"+";font-family:var(--fm);color:var(--heat)}details[open] summary::before{content:"–"}
+.method{columns:2 320px;column-gap:36px;margin-top:10px}
+.method p{margin:0 0 12px;break-inside:avoid}
+@media(max-width:760px){.top,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.three{grid-template-columns:1fr 1fr}.three>:first-child{grid-column:1/-1}.hrs{grid-template-columns:repeat(3,minmax(0,1fr))}.in{padding:16px}}
+@media(prefers-reduced-motion:no-preference){.bar em i{transition:width .3s}}
+</style>
+</head>
+<body>
+<section class="band" style="padding-bottom:0"><div class="wrap">
+  <h1>Toplinska masa kuće</h1>
+  <p class="lede">Upiši mjere kuće i odaberi od čega je građena. Vidjet ćeš koliko topline drži i koliko se brzo hladi kad grijanje stane.</p>
+  <div class="top">
+    <div class="in">
+      <h3>Mjere kuće</h3>
+      <div class="two">
+        <label class="f">Duljina izvana (m)<input type="number" id="L" min="4" max="40" step="0.5" inputmode="decimal"></label>
+        <label class="f">Širina izvana (m)<input type="number" id="W" min="4" max="40" step="0.5" inputmode="decimal"></label>
+        <label class="f">Broj grijanih etaža<select id="n"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+        <label class="f">Visina prostorije (m)<input type="number" id="h" min="2" max="5" step="0.1" inputmode="decimal"></label>
+      </div>
+      <h3>Materijali</h3>
+      <label class="f">Pod u prizemlju<select id="pod"></select></label>
+      <label class="f">Vanjski zidovi<select id="zid"></select></label>
+      <label class="f">Unutarnji zidovi<select id="unu"></select></label>
+      <label class="f" id="medL">Strop između etaža<select id="med"></select></label>
+      <label class="f">Plafon prema tavanu ili krovu<select id="pla"></select></label>
+      <label class="f">Izolacija kuće<select id="izo"></select></label>
+      <details id="more"><summary>Dodatne postavke</summary>
+        <p class="note" style="margin-bottom:10px">Prazno polje znači da se vrijednost procjenjuje.</p>
+        <div class="two">
+          <label class="f">Površina unutarnjih zidova (m²)<input type="number" id="Au" min="0" max="3000" step="1"></label>
+          <label class="f">Površina prozora (m²)<input type="number" id="Ap" min="0" max="500" step="1"></label>
+          <label class="f">Projektni gubitak, ako ga znaš (kW)<input type="number" id="Q" min="0.5" max="200" step="0.1"></label>
+          <label class="f">Projektna vanjska temp. (°C)<input type="number" id="Te" min="-30" max="5" step="0.5"></label>
+          <label class="f">Namještaj (kJ/m²K poda)<input type="number" id="furn" min="0" max="60" step="1"></label>
+          <label class="f">Učinska dubina (cm)<input type="number" id="dep" min="2" max="30" step="1"></label>
+        </div>
+      </details>
+      <button type="button" id="reset">Vrati početni primjer</button>
+    </div>
+    <div class="out">
+      <div class="res" aria-live="polite">
+        <div class="three">
+          <div><small>Toplinski kapacitet</small><div class="big" id="rC"></div></div>
+          <div><small>Vremenska konstanta</small><div class="mid" id="rT"></div></div>
+          <div><small>Težina gradnje</small><div class="mid" id="rK" style="font-family:var(--fh);font-weight:600"></div></div>
+        </div>
+        <p id="rS"></p>
+        <small id="rH"></small>
+      </div>
+      <div class="chart">
+        <h3>Hlađenje nakon isključenja grijanja</h3>
+        <div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <label class="f">U kući (°C)<input type="number" id="Ti" min="10" max="28" step="0.5"></label>
+          <label class="f">Vani (°C)<input type="number" id="Ts" min="-25" max="20" step="1"></label>
+          <label class="f">Trajanje<select id="Hs"><option value="12">12 h</option><option value="24">24 h</option><option value="48">48 h</option><option value="72">72 h</option></select></label>
+        </div>
+        <div class="fig" id="fig"><svg role="img" aria-label="Temperatura zraka u kući nakon isključenja grijanja"></svg><div class="tip" hidden></div></div>
+        <div class="hrs" id="hrs"></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Gdje je toplina spremljena</h2>
+  <p class="lede">Narančasto je dio konstrukcije koji se tijekom dana stvarno puni i prazni toplinom. Ostatak debljine zida u tome jedva sudjeluje.</p>
+  <div class="grid2">
+    <div><svg id="house" role="img" aria-label="Presjek kuće s označenom aktivnom masom"></svg>
+      <div class="legend"><span><i class="sw" style="background:var(--heat)"></i>aktivna masa</span><span><i class="sw" style="background:var(--ins)"></i>izolacija</span></div></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Kako se računa</h2>
+  <div class="method">
+    <p><b>Površine.</b> Pod, plafon i vanjski zidovi računaju se iz mjera kuće, kao za običan pravokutni tlocrt. Za prozore se uzima 15 % površine poda, a za unutarnje zidove 0,8 m² po m² poda. Obje procjene možeš promijeniti u dodatnim postavkama.</p>
+    <p><b>Kapacitet.</b> Za svaku plohu zbraja se gustoća × specifična toplina × debljina, od unutarnje površine prema van. Zbrajanje staje na 10 cm dubine, na izolaciji ili na polovini debljine kad je grijano s obje strane (pojednostavljeno prema EN ISO 13786). Unutarnji zidovi i strop između etaža griju se s obje strane, pa se broje dvaput. Dodaju se zrak i namještaj.</p>
+    <p><b>Izolacija.</b> Vanjska izolacija gotovo ne mijenja masu kuće, ali smanjuje gubitke, pa se ista kuća hladi puno sporije. Iz materijala i stupnja izolacije procjenjuje se toplinski gubitak. Ako imaš proračun, upiši svoj broj.</p>
+    <p><b>Vremenska konstanta</b> je kapacitet podijeljen s gubitkom po stupnju. To je otprilike vrijeme u kojem bi kuća bez grijanja prešla 63 % puta prema vanjskoj temperaturi.</p>
+    <p><b>Hlađenje.</b> Model odvojeno prati zrak s namještajem i masu konstrukcije, po uzoru na EN ISO 13790. Zato temperatura zraka najprije padne brže, a zatim prati sporu masu.</p>
+    <p><b>Ograničenja.</b> Nisu uključeni sunce, ljudi, uređaji, podrum ni podjela po prostorijama. Svojstva materijala su orijentacijska. Služi za usporedbu i razumijevanje, ne za projektiranje.</p>
+  </div>
+</div></section>
+
+<script>
+{
+const MAT={ // ρ kg/m³, c J/kgK, λ W/mK, boja, izolacija
+  zbuka:[1600,1000,.8,'--plas'],estrih:[2000,1000,1.4,'--conc'],beton:[2400,1000,2.3,'--conc'],fert:[1300,1000,.8,'--brick'],
+  opeka:[1800,840,.8,'--brick'],supl:[1200,840,.5,'--brick'],termo:[800,1000,.18,'--brick'],betb:[1600,1000,1,'--conc'],porob:[500,1000,.13,'--plas'],
+  kamen:[2500,1000,2.3,'--conc'],drvo:[500,1600,.13,'--wood'],gips:[900,1000,.25,'--plas'],parket:[600,1600,.16,'--wood'],plocice:[2000,840,1.2,'--plas'],
+  izo:[30,1030,.038,'--ins',1]};
+// slojevi od unutarnje površine, debljine u cm; kod 'med' od poda gornje etaže prema dolje
+const OPT={
+ pod:[['Parket na betonu i estrihu',[['parket',1.4],['estrih',5],['beton',15]]],['Pločice na betonu i estrihu',[['plocice',1],['estrih',5],['beton',15]]],['Drveni pod na gredama',[['drvo',2.5],['izo',5]]]],
+ zid:[['Šuplja opeka ili stari blok, 30 cm',[['zbuka',2],['supl',30]]],['Puna opeka, 38 cm',[['zbuka',2],['opeka',38]]],['Termo blok, 30 cm',[['zbuka',2],['termo',30]]],['Porobeton, 30 cm',[['zbuka',1],['porob',30]]],['Betonski blok, 30 cm',[['zbuka',2],['betb',30]]],['Armirani beton, 20 cm',[['zbuka',1],['beton',20]]],['Kamen, 50 cm',[['zbuka',2],['kamen',50]]],['Masivno drvo, 15 cm',[['drvo',15]]],['Montažna kuća (gipskarton i vuna)',[['gips',2.5],['izo',14],['drvo',2]]]],
+ unu:[['Puna opeka, 12 cm',[['zbuka',2],['opeka',12],['zbuka',2]]],['Šuplja opeka, 10 cm',[['zbuka',2],['supl',10],['zbuka',2]]],['Nosiva opeka, 25 cm',[['zbuka',2],['supl',25],['zbuka',2]]],['Porobeton, 10 cm',[['zbuka',1],['porob',10],['zbuka',1]]],['Gipskarton s vunom',[['gips',2.5],['izo',5],['gips',2.5]]],['Masivno drvo, 10 cm',[['drvo',10]]]],
+ med:[['Betonska ploča s estrihom',[['estrih',5],['beton',16],['zbuka',2]]],['Montažni strop (gredice i blokovi)',[['estrih',5],['fert',18],['zbuka',2]]],['Drveni grednik',[['drvo',2.5],['izo',10],['gips',1.25]]]],
+ pla:[['Betonska ploča',[['zbuka',2],['beton',15]]],['Montažni strop (gredice i blokovi)',[['zbuka',2],['fert',18]]],['Gipskarton (kosi krov ili drveni strop)',[['gips',1.25],['izo',5]]],['Drvena obloga',[['drvo',2],['izo',5]]]]};
+// dodatna izolacija (cm) zid / plafon / pod, U prozora, izmjena zraka 1/h
+const IZO=[['Bez izolacije, stari prozori',0,0,0,2.8,.7],['Djelomična (oko 5 cm, stariji PVC prozori)',5,8,2,1.6,.5],['Dobra (oko 10 cm fasade, 20 cm krov)',10,20,6,1.3,.5],['Nova kuća (16 cm fasade, 30 cm krov)',16,30,12,.9,.4]];
+const NAME={pod:'Pod u prizemlju',zid:'Vanjski zidovi',unu:'Unutarnji zidovi',med:'Strop između etaža',pla:'Plafon'};
+const EX={L:10,W:9,n:2,h:2.6,pod:0,zid:0,unu:0,med:0,pla:0,izo:1,Au:null,Ap:null,Q:null,Te:-15,furn:15,dep:10,Ti:21,Ts:0,Hs:24};
+const KEY='toplinska_masa_kalkulator_v2',$=id=>document.getElementById(id),MATS=['pod','zid','unu','med','pla'];
+const NUM=['L','W','h','Au','Ap','Q','Te','furn','dep','Ti','Ts'],OPTN=['Au','Ap','Q'],SEL=['n','Hs','izo',...MATS];
+const fmt=(v,d=0)=>(isFinite(v)?v:0).toLocaleString('hr-HR',{minimumFractionDigits:d,maximumFractionDigits:d});
+for(const k of MATS)$(k).innerHTML=OPT[k].map((o,i)=>`<option value="${i}">${o[0]}</option>`).join('');
+$('izo').innerHTML=IZO.map((o,i)=>`<option value="${i}">${o[0]}</option>`).join('');
+const S={...EX};
+const clamp=(k,v)=>{const e=$(k);return Math.min(+e.max,Math.max(+e.min,v))};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');
+  for(const k of NUM)if(typeof o[k]==='number'&&isFinite(o[k]))S[k]=clamp(k,o[k]);
+  for(const k of SEL)if([...$(k).options].some(x=>+x.value===o[k]))S[k]=o[k];
+}catch(e){}
+
+const thick=L=>L.reduce((s,l)=>s+l[1]/100,0);
+function side(L,lim){let d=0,k=0;for(const [m,cm] of L){const M=MAT[m];if(M[4])break;const t=Math.min(cm/100,lim-d);if(t<=1e-9)break;k+=t*M[0]*M[1];d+=t}return{k,d}}
+const resist=L=>L.reduce((s,[m,cm])=>s+cm/100/MAT[m][2],0);
+function layers(){ // sastavi s dodanom izolacijom
+  const I=IZO[S.izo],g=k=>OPT[k][S[k]][1].map(l=>l.slice()),o={};
+  for(const k of MATS)o[k]=g(k);
+  if(I[1])o.zid.push(['izo',I[1]]);
+  if(I[2])o.pla.push(['izo',I[2]]);
+  if(I[3]){const j=o.pod.findIndex(l=>l[0]==='beton');o.pod.splice(j<0?o.pod.length:j,0,['izo',I[3]])}
+  return o}
+function calc(){
+  const I=IZO[S.izo],Ly=layers(),t=thick(OPT.zid[S.zid][1]),li=Math.max(1,S.L-2*t),wi=Math.max(1,S.W-2*t),A1=li*wi,Af=A1*S.n,V=Af*S.h;
+  const gross=2*(li+wi)*S.h*S.n,eAp=.15*Af,eAu=.8*Af*S.h/2.6,Ap=Math.min(S.Ap??eAp,gross),Au=S.Au??eAu;
+  const A={pod:A1,zid:gross-Ap,unu:Au,med:A1*(S.n-1),pla:A1},dep=S.dep/100;
+  let Cs=0,As=0;const P=MATS.filter(k=>k!=='med'||S.n>1).map(k=>{const two=k==='unu'||k==='med',L=Ly[k],lim=two?Math.min(dep,thick(L)/2):dep,a=side(L,lim),b=two?side(L.slice().reverse(),lim):{k:0,d:0},C=(a.k+b.k)*A[k];
+    Cs+=C;As+=A[k]*(two?2:1);return{id:k,A:A[k],C,a:a.d,b:b.d,two}});
+  const Cair=1.2*1006*V,Cf=S.furn*1000*Af,C=Cs+Cair+Cf;
+  const Uz=1/(.17+resist(Ly.zid)),Up=1/(.45+resist(Ly.pla)),Ug=1/(1.5+resist(Ly.pod)); // .45 = prijelazi + tavan, 1.5 ≈ tlo
+  const Ae=2*(S.L+S.W)*(S.h+.3)*S.n-Ap;
+  let Hm=Uz*Math.max(0,Ae)+(Up+Ug)*S.L*S.W,Ha=I[4]*Ap+.34*I[5]*V;
+  const eQ=(Hm+Ha)*(20-S.Te)/1000;if(S.Q!=null){const f=S.Q/eQ;Hm*=f;Ha*=f}
+  const H=Hm+Ha,kap=(Cs+Cf)/Af/1000,cls=[['vrlo laka',80],['laka',110],['srednja',165],['teška',260],['vrlo teška',370]].reduce((b,c)=>Math.abs(c[1]-kap)<Math.abs(b[1]-kap)?c:b)[0];
+  return{Ly,P,Af,V,Cs,As,Cair,Cf,C,Hm,Ha,H,eQ,eAp,eAu,kap,cls,tau:C/H/3600}}
+function sim(R){
+  const Ca=R.Cair+R.Cf,Cm=Math.max(1,R.Cs),G=9.1*R.As,dt=20,n=S.Hs*180,T=[],t=[];let a=S.Ti,m=S.Ti;
+  for(let k=0;k<=n;k++){if(k%45===0){t.push(k/180);T.push(a)}const qa=-R.Ha*(a-S.Ts)-G*(a-m),qm=-R.Hm*(m-S.Ts)-G*(m-a);a+=qa*dt/Ca;m+=qm*dt/Cm}
+  return{t,T}}
+
+function render(){
+  const R=calc(),sm=sim(R),kw=R.C/3.6e6;
+  $('medL').hidden=S.n<2;
+  $('Au').placeholder=fmt(R.eAu);$('Ap').placeholder=fmt(R.eAp);$('Q').placeholder=fmt(R.eQ,1);
+  $('rC').innerHTML=`${fmt(kw,1)}<span>kWh/K</span>`;$('rT').textContent=fmt(R.tau)+' h';$('rK').textContent=R.cls;
+  $('rS').innerHTML=`Kad cijelu kuću zagriješ za 1 °C više, u nju spremiš oko <b>${fmt(kw,1)} kWh</b> topline. Toplinskoj pumpi uz COP 3 za to treba oko ${fmt(kw/3,1)} kWh struje.`;
+  $('rH').textContent=`${fmt(R.Af)} m² grijane površine, ${S.Q!=null?'zadani':'procijenjeni'} gubitak ${fmt(S.Q??R.eQ,1)} kW pri ${fmt(S.Te,S.Te%1?1:0)} °C vani`;
+  const hs={12:[1,2,4,6,8,12],24:[1,2,4,8,12,24],48:[2,4,8,12,24,48],72:[4,8,12,24,48,72]}[S.Hs];
+  $('hrs').innerHTML=hs.map(h=>`<div><span>${h} h</span><b>${fmt(sm.T[h*4],1)} °C</b></div>`).join('');
+  const rows=R.P.map(p=>[NAME[p.id],p.C,`${OPT[p.id][S[p.id]][0]}, ${fmt(p.A)} m²${p.two?', grije se s obje strane':''}`]).concat([['Namještaj i zrak',R.Cf+R.Cair,'procjena']]).sort((a,b)=>b[1]-a[1]),mx=rows[0][1]||1;
+  $('bars').innerHTML=rows.map(([n,c,d])=>`<div class="bar"><b>${n}</b><span class="num">${fmt(c/3.6e6,1)} kWh/K · ${fmt(c/R.C*100)} %</span><em><i style="width:${(c/mx*100).toFixed(1)}%"></i></em><small>${d}</small></div>`).join('');
+  chart(sm);house(R);
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function chart(sm){
+  const box=$('fig'),svg=box.querySelector('svg'),tip=box.querySelector('.tip'),W=box.clientWidth,H=box.clientHeight;if(!W)return;
+  const m={l:54,r:14,t:12,b:28},mn=Math.min(...sm.T),mxv=Math.max(...sm.T),hi=Math.ceil(mxv+.5);let lo=Math.floor(mn-1);if(hi-lo<4)lo=hi-4;
+  const X=h=>m.l+h/S.Hs*(W-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b),st=hi-lo>12?4:hi-lo>6?2:1,xs=S.Hs/(W<420?3:6);let g='';
+  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" class="ax">${v} °C</text>`;
+  for(let h=0;h<=S.Hs;h+=xs)g+=`<text x="${X(h)}" y="${H-7}" text-anchor="${h===S.Hs?'end':h?'middle':'start'}" class="ax">${h} h</text>`;
+  const d=sm.T.map((v,k)=>(k?'L':'M')+X(sm.t[k]).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+  g+=`<path d="${d}L${X(S.Hs)} ${H-m.b}L${m.l} ${H-m.b}Z" fill="var(--heat)" fill-opacity=".08"/><path d="${d}" fill="none" stroke="var(--heat)" stroke-width="2.5"/><g id="cur" visibility="hidden"><line y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-opacity=".35"/><circle r="5" fill="var(--heat)" stroke="var(--bg)" stroke-width="2"/></g>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;tip.hidden=true;
+  box.onpointermove=e=>{const h=Math.max(0,Math.min(S.Hs,(e.clientX-svg.getBoundingClientRect().left-m.l)/(W-m.l-m.r)*S.Hs)),k=Math.round(h*4),x=X(sm.t[k]),c=$('cur');
+    c.setAttribute('visibility','visible');c.setAttribute('transform',`translate(${x} 0)`);c.lastChild.setAttribute('cy',Y(sm.T[k]));
+    tip.innerHTML=`<b class="num">${fmt(sm.t[k],2)} h</b> · <span class="num">${fmt(sm.T[k],1)} °C</span>`;tip.hidden=false;tip.style.left=Math.max(4,Math.min(W-tip.offsetWidth-4,x+12))+'px'};
+  box.onpointerleave=()=>{tip.hidden=true;$('cur').setAttribute('visibility','hidden')};
+}
+function house(R){ // presjek u mjerilu: širina = duljina kuće
+  const svg=$('house'),W=svg.clientWidth;if(!W)return;const Y=R.Ly,p=Object.fromEntries(R.P.map(x=>[x.id,x]));
+  const tz=thick(OPT.zid[S.zid][1]),ti=thick(Y.zid)-tz,tp=thick(Y.pod),tm=thick(Y.med),tc=thick(Y.pla),roof=Math.min(2.6,S.L*.24),hh=S.n*S.h+(S.n-1)*tm;
+  const tot=S.L+2*ti+.8,ht=tp+hh+tc+roof+.3,sc=Math.min((W-4)/tot,440/ht),x0=(W-S.L*sc)/2,H=ht*sc+4,yF=H-2-(tp+.1)*sc; // yF = gornja ploha poda
+  let g='';const r=(x,y,w,h,c,o)=>{g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(.5,w).toFixed(1)}" height="${Math.max(.5,h).toFixed(1)}" fill="var(${c})"${o?` fill-opacity="${o}"`:''}/>`};
+  const xi=x0+tz*sc,wi=S.L*sc-2*tz*sc,top=yF-hh*sc,xo=x0-ti*sc,wo=(S.L+2*ti)*sc;
+  g+=`<path d="M${xo-.3*sc} ${top-tc*sc}L${W/2} ${top-(tc+roof)*sc+2}L${xo+wo+.3*sc} ${top-tc*sc}Z" fill="var(--soft)" stroke="var(--muted)" stroke-width="1.5"/><line x1="0" x2="${W}" y1="${yF+.1*sc}" y2="${yF+.1*sc}" stroke="var(--muted)" stroke-width="1.5"/>`;
+  const hor=(L,y,dir,x,w)=>{for(const [m,c] of L){const h=c/100*sc;r(x,dir>0?y:y-h,w,h,MAT[m][3]);y+=dir*h}};
+  const ver=(L,x,dir,y,h)=>{for(const [m,c] of L){const w=c/100*sc;r(dir>0?x:x-w,y,w,h,MAT[m][3]);x+=dir*w}};
+  ver(Y.zid,xi,-1,top,hh*sc);ver(Y.zid,xi+wi,1,top,hh*sc);
+  hor(Y.pod,yF,1,x0,S.L*sc);hor(Y.pla,top,-1,x0,S.L*sc);
+  const hot=(x,y,w,h)=>r(x,y,w,h,'--heat',.8);
+  hot(xi-p.zid.a*sc,top,p.zid.a*sc,hh*sc);hot(xi+wi,top,p.zid.a*sc,hh*sc);hot(xi,yF,wi,p.pod.a*sc);hot(xi,top-p.pla.a*sc,wi,p.pla.a*sc);
+  const tu=thick(Y.unu),xs=S.L>7?[.36,.68]:[.5];
+  for(let i=0;i<S.n;i++){const b=yF-i*(S.h+tm)*sc,t=b-S.h*sc;
+    if(R.P.find(q=>q.id==='unu').A>0)for(const f of xs){const x=xi+wi*f;ver(Y.unu,x,1,t,S.h*sc);hot(x,t,p.unu.a*sc,S.h*sc);hot(x+(tu-p.unu.b)*sc,t,p.unu.b*sc,S.h*sc)}
+    if(i<S.n-1){const u=t-tm*sc;hor(Y.med,u,1,xi,wi);hot(xi,u,wi,p.med.a*sc);hot(xi,t-p.med.b*sc,wi,p.med.b*sc)}}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';svg.innerHTML=g;
+}
+const load=()=>{for(const k of [...NUM,...SEL])$(k).value=S[k]??''};
+for(const k of NUM){
+  $(k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)){if(v===clamp(k,v)){S[k]=v;render()}}else if(OPTN.includes(k)&&!e.target.validity.badInput){S[k]=null;render()}});
+  $(k).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(isFinite(v))S[k]=clamp(k,v);e.target.value=S[k]??'';render()});
+}
+for(const k of SEL)$(k).addEventListener('change',e=>{S[k]=+e.target.value;render()});
+$('reset').addEventListener('click',()=>{Object.assign(S,EX);load();render()});
+load();render();
+let lastW=0;const ro=new ResizeObserver(()=>{const w=$('fig').clientWidth*1e4+$('fig').clientHeight+$('house').clientWidth;if(w!==lastW){lastW=w;render()}});ro.observe($('fig'));ro.observe($('house'));
+}
+</script>
+<script>
+// javlja visinu stranici bloga da iframe nema unutarnji scroll
+(function(){const send=()=>parent.postMessage({tzHeight:Math.ceil(document.body.getBoundingClientRect().height)+2},'*');new ResizeObserver(send).observe(document.body);addEventListener('load',send);})();
+</script>
+</body>
+</html>

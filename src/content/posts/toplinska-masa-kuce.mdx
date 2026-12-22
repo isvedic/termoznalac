@@ -1,0 +1,71 @@
+---
+title: Toplinska masa kuće
+description: Koliko topline kuća spremi u zidove i stropove i koliko se brzo hladi kad grijanje stane. Kalkulator za usporedbu zidane i montažne, izolirane i neizolirane kuće.
+date: 2026-12-22
+icon: masa
+tags: [toplinska masa, toplinski gubici, toplinska pumpa, kalkulator]
+draft: true
+---
+
+import Interaktivno from '../../components/Interaktivno.astro';
+
+Kada se priča o grijanju, svi gledaju gubitke, snagu pumpe i polaznu temperaturu, a skoro nitko ne pita koliko kuća može topline spremiti u sebe. A to je ono što odlučuje hoće li vam kuća nakon nestanka struje biti hladna za dva sata ili tek sutra, ima li smisla noćno sniženje i može li se kuća "napuniti" toplinom dok je struja jeftinija.
+
+Toplinska masa je sve ono u kući što se grije zajedno sa zrakom: zidovi, stropovi, podovi, namještaj. Zrak sam po sebi ne drži skoro ništa, u prosječnoj kući manje od 1 % topline. Sve ostalo je u konstrukciji, i to samo u njenom unutarnjem dijelu, jer se kroz dan izmjenjuje toplina u otprilike prvih 10 cm zida ili stropa. Ostatak debljine u tome jedva sudjeluje.
+
+Zato sam napravio kalkulator u kojem upišete mjere kuće i odaberete od čega je građena, a on pokaže koliko topline kuća drži i kako se hladi kad grijanje stane.
+
+## Izračunajte svoju kuću
+
+Upišite vanjske mjere kuće, broj etaža i visinu prostorija, pa odaberite materijal poda, vanjskih i unutarnjih zidova, stropa i plafona te koliko je kuća izolirana. Ako imate proračun toplinskih gubitaka, u **dodatnim postavkama** upišite svoj broj, jer je to puno točnije od procjene. Kako doći do tog broja pisao sam u postu o [izračunu toplinskih gubitaka](/izracun-toplinskih-gubitaka/).
+
+<Interaktivno src="/interaktivno/toplinska-masa.html" naslov="Toplinska masa kuće" visina={1500} />
+
+## Kako čitati rezultat
+
+**Toplinski kapacitet** u kWh/K kaže koliko topline treba da cijelu kuću zagrijete za jedan stupanj. Toliko kuća i otpusti kad se ohladi za jedan stupanj.
+
+**Vremenska konstanta** je kapacitet podijeljen s gubicima. Što je veća, kuća se sporije hladi. Ona ovisi o masi, ali jednako i o izolaciji, i to je po meni najvažnija stvar u cijeloj priči.
+
+Graf pokazuje kako pada temperatura zraka u kući kad se grijanje potpuno ugasi. Prvih sat vremena padne nešto brže jer se hladi zrak, a onda temperatura prati masu koja se hladi polako.
+
+## Primjer: ista kuća, različita gradnja
+
+Za primjer sam uzeo izmišljenu kuću 10 × 9 m na dvije etaže, s 2,6 m visine prostorija, betonskim stropovima, zidovima od šuplje opeke i djelomičnom izolacijom. To je oko 156 m² grijane površine. Takva kuća ima toplinski kapacitet **31,3 kWh/K**, a kada vani bude 0 °C i grijanje stane, za 24 sata padne s 21 na **16,8 °C**.
+
+Ako mijenjam samo jednu stvar, dobijem ovo (24 sata bez grijanja, 0 °C vani):
+
+| Što se mijenja | Kapacitet | Nakon 24 h |
+|---|---|---|
+| Primjer (šuplja opeka, djelomična izolacija) | 31,3 kWh/K | 16,8 °C |
+| Bez izolacije, stari prozori | 33,2 kWh/K | 13,1 °C |
+| Nova kuća, 16 cm fasade i 30 cm krov | 31,3 kWh/K | 18,6 °C |
+| Unutarnji zidovi od gipskartona | 24,4 kWh/K | 15,8 °C |
+| Montažna kuća, djelomična izolacija | 7,1 kWh/K | 10,2 °C |
+| Montažna kuća, nova izolacija | 7,1 kWh/K | 13,4 °C |
+
+Iz toga se vidi nekoliko stvari koje mnogi ne očekuju.
+
+**Izolacija ne dodaje masu, ali čuva toplinu u njoj.** Kapacitet je s izolacijom i bez nje praktički isti, a razlika nakon jednog dana je 5,5 °C. Masa je spremnik, a izolacija je čep na njemu.
+
+**Materijal vanjskog zida manje je bitan nego što se misli.** Porobeton daje 29,2 kWh/K, puna opeka 32,1, a armirani beton 38,2. Razlika postoji, ali nije dramatična, jer i kod debelog zida radi samo njegov unutarnji dio. U primjeru vanjski zidovi nose tek 16 % ukupnog kapaciteta.
+
+**Najviše topline drže stropovi i unutarnji zidovi.** Betonski strop između etaža i unutarnji zidovi od opeke griju se s obje strane, pa zajedno drže skoro 60 % kapaciteta. Ako unutarnje zidove zamijenite gipskartonom, kuća izgubi oko 20 % mase.
+
+**Montažna kuća je druga priča.** Ima oko četiri puta manje mase i bez grijanja se hladi znatno brže. Dobro izolirana montažna kuća hladi se otprilike kao neizolirana zidana. To ne znači da je lošija, samo da reagira brže: brže se zagrije, ali i brže ohladi.
+
+## Što to znači za toplinsku pumpu
+
+**Nestanak struje.** U zidanoj, izoliranoj kući nekoliko sati bez grijanja neće se ni osjetiti. U primjeru temperatura nakon 4 sata padne za samo 1 °C.
+
+**Jeftinija tarifa.** U primjeru jedan stupanj više u cijeloj kući znači 31 kWh spremljene topline, za što pumpi uz COP 3 treba oko 10 kWh struje. Na 0 °C vani to pokriva otprilike 5 sati gubitaka. Ako kuću u jeftinijoj tarifi zagrijete stupanj ili dva iznad željene temperature, može dobar dio skupljeg perioda raditi slabije ili stajati. Kod montažne kuće isti stupanj spremi četiri puta manje.
+
+**Noćno sniženje.** Teška kuća se preko noći ionako ohladi samo malo, a ujutro pumpa mora vratiti svu tu toplinu, najčešće s višom polaznom temperaturom i manjim COP-om. Zato je po meni kod teške kuće i toplinske pumpe bolje držati stalnu temperaturu. Kod lake kuće sniženje ima više smisla.
+
+**Regulacija.** Teška kuća sporo reagira na promjenu. Ako krivulja grijanja nije dobro podešena, posljedice ćete osjetiti tek za dan ili dva, pa krivulju mijenjajte malo po malo i pričekajte prije sljedeće promjene.
+
+## Ograničenja
+
+Kalkulator ne računa sunce kroz prozore, ljude, uređaje ni podrum, a svojstva materijala su orijentacijska. Kuća se računa kao jedna zona, bez podjele po prostorijama. Brojke služe za usporedbu i razumijevanje kako se kuća ponaša, ne za projektiranje.
+
+> **Pravilo:** masa određuje koliko topline kuća može spremiti, a izolacija koliko dugo će je zadržati. Za sporu i stabilnu kuću trebaju vam oboje.

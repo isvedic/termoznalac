@@ -30,7 +30,7 @@ Blog o grijanju obiteljske kuće (toplinske pumpe, toplinski gubici, radijatori,
 title: Kratak naslov (autor ga često skrati — ne dodaji podnaslove u naslov)
 description: Jedna do dvije rečenice; ide u Google i na Facebook karticu.
 date: 2026-12-15
-icon: termometar   # termometar | kuca | ciklus | radijator | deltat | zid | spremnik
+icon: termometar   # termometar | kuca | ciklus | radijator | deltat | zid | spremnik | masa
 tags: [toplinska pumpa, dimenzioniranje]
 draft: true        # skica: ne ide na pravu stranicu dok autor ne odobri
 ---
