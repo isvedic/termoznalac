@@ -19,13 +19,17 @@ Na grupama o toplinskim pumpama malo koja tema izazove toliko rasprave kao bafer
 
 ## Kako čitati simulator
 
-Boje pokazuju temperaturu, crveno je toplo, a plavo hladnije. Bijele strelice pokazuju kamo voda putuje kroz spremnik. **ΔT** je razlika polaza i povrata. Gumb **"Ustali sustav"** preskoči sate čekanja. **Odleđivanje** pokazuje što se događa kad vanjska jedinica nekoliko minuta otapa led toplinom iz vode u sustavu. Redak na vrhu uspoređuje izvedbu sa spojem bez spremnika, za istu kuću i istu temperaturu u prostoriji.
+Odaberite kako je spremnik spojen, koliki je i koliko je vani hladno. Rezultat odmah pokazuje koliko takav spoj troši struje prema spoju bez spremnika, za istu kuću i istu temperaturu u prostoriji.
 
-<Interaktivno src="/interaktivno/simulator-spremnika.html" naslov="Simulator spremnika" visina={1200} />
+Boje pokazuju temperaturu: crveno je polaz, žuto povrat, a plavo voda koju je ohladilo odleđivanje. Bijele strelice pokazuju kamo voda putuje kroz spremnik. **ΔT** je razlika polaza i povrata. Gumb **"Pokreni odleđivanje"** pokazuje što se događa kad vanjska jedinica nekoliko minuta otapa led toplinom iz vode u sustavu.
+
+Tko želi detaljnije, na dnu simulatora može uključiti **dodatne opcije**: kuću i radijatore, točne protoke, izvedbu spremnika ili rad toplinske pumpe.
+
+<Interaktivno src="/interaktivno/simulator-spremnika.html" naslov="Simulator spremnika" visina={1450} />
 
 ## Skretnica: pazite na protoke
 
-U primjeru "Skretnica 200 L, sekundar jači" pumpa daje 0,68 m³/h, a druga pumpa vuče 1,81 m³/h. Radijatori višak vode uzmu iz vlastitog povrata kroz spremnik, pa dobiju vodu 2 do 3 °C hladniju nego što pumpa proizvodi. Pumpa zato mora raditi s višim polazom, a svaki stupanj više košta oko 2,5 % učinkovitosti. Uz to struju troši i druga pumpa. U simulatoru to iznosi **oko 7 % više struje na 0 °C i čak 15 % na 11 °C**. S usklađenim protocima gubitak padne na oko 1 %.
+Kad u simulatoru za bafer od 200 L odaberete veći protok druge pumpe, toplinska pumpa daje 0,68 m³/h, a druga pumpa vuče 1,81 m³/h. Radijatori višak vode uzmu iz vlastitog povrata kroz spremnik, pa dobiju vodu 2 do 3 °C hladniju nego što pumpa proizvodi. Pumpa zato mora raditi s višim polazom, a svaki stupanj više košta oko 2,5 % učinkovitosti. Uz to struju troši i druga pumpa. U simulatoru to iznosi **oko 7 % više struje na 0 °C i čak 17 % na 11 °C**. S usklađenim protocima gubitak padne na oko 1 %.
 
 Kod prejake druge pumpe nakon odleđivanja temperature i titraju, jer hladni val kruži između radijatora i spremnika.
 
