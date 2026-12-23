@@ -1,0 +1,75 @@
+---
+title: Pumpa grije do −25, zar ne?
+description: U prospektu piše da toplinska pumpa radi do −25 °C. Radi, ali koliko tada daje i je li to dovoljno za vašu kuću, ovisi o gubicima i polaznoj temperaturi.
+date: 2026-12-23
+icon: termometar
+tags: [toplinska pumpa, dimenzioniranje, toplinski gubici, kalkulator]
+draft: true
+---
+
+import Interaktivno from '../../components/Interaktivno.astro';
+
+"Uzmi ovu, ona grije do −25." Ta rečenica se stalno provlači kroz rasprave o toplinskim pumpama. I u prospektu stvarno piše −25 °C. Samo što taj broj kaže do koje temperature pumpa **radi**, a ne do koje temperature **grije vašu kuću**.
+
+To je kao da za auto kažete da ide do 200 km/h. Ide, ali ne uzbrdo s punom prikolicom. Kod pumpe su uzbrdica i prikolica polazna temperatura vode i gubici kuće.
+
+## Što pumpa stvarno daje kad zahladi
+
+Za primjer sam uzeo Vaillant aroTHERM plus od 8 kW (VWL 85/6), jer Vaillant objavljuje detaljne tablice. Ovo je najviše što ta pumpa može dati, s kompresorom na najvećoj dopuštenoj brzini:
+
+| Vani | Polaz 35 °C | Polaz 45 °C | Polaz 55 °C | Polaz 65 °C |
+|---|---|---|---|---|
+| +7 °C | 10,9 kW | 10,4 kW | 9,4 kW | 8,2 kW |
+| −7 °C | 8,2 kW | 7,8 kW | 7,1 kW | 6,0 kW |
+| −10 °C | 7,6 kW | 7,1 kW | 6,7 kW | 5,7 kW |
+| −14 °C | 6,8 kW | 6,4 kW | 6,0 kW | – |
+| −20 °C | 5,8 kW | 5,4 kW | 5,3 kW | – |
+| −25 °C | 5,0 kW | 4,6 kW | – | – |
+
+Pumpa na −25 °C dakle radi, ali daje manje od pola onoga što daje na +7 °C. A crtice znače da za taj polaz u tablici više nema podataka: za 65 °C tablica staje na −10 °C, a za 55 °C na −20 °C. Onih −25 °C vrijedi samo za nižu polaznu temperaturu.
+
+Problem je što kuća radi obrnuto. Što je vani hladnije, ona treba više, a pumpa može manje. Negdje se te dvije linije sijeku, i to je temperatura koja vas zanima, a ne −25.
+
+## Pogledajte za svoju kuću
+
+Namjestite gubitke kuće i projektnu temperaturu, pa mijenjajte polaz. Kružić na grafu je mjesto gdje pumpa dođe do svog maksimuma (bivalentna točka), a plava površina lijevo od njega je toplina koja nedostaje.
+
+<Interaktivno src="/interaktivno/pumpa-do-minus-25.html" naslov="Do koliko pumpa grije sama?" visina={900} />
+
+Ako ne znate svoje brojeve, pisao sam o [projektnoj vanjskoj temperaturi](/projektna-vanjska-temperatura/) i o [toplinskim gubicima](/toplinski-gubici-objekta/).
+
+## Ista pumpa, pet različitih kuća
+
+Ovo je ista pumpa u kućama s različitim gubicima na −14 °C. U tablici je vanjska temperatura do koje ih grije sama:
+
+| Gubici kuće | Polaz 35 °C | Polaz 45 °C | Polaz 55 °C | Polaz 65 °C |
+|---|---|---|---|---|
+| 4 kW | −24 °C | −22,5 °C | −20 °C * | −10 °C * |
+| 5 kW | −20 °C | −18,5 °C | −18 °C | −10 °C * |
+| 6 kW | −16 °C | −15 °C | −14 °C | −10 °C * |
+| 7 kW | −13,5 °C | −12,5 °C | −11,5 °C | −8 °C |
+| 8 kW | −11 °C | −10 °C | −9 °C | −6 °C |
+
+\* pumpa još ima snage, ali dalje nema podataka u tablici
+
+Ni u jednom polju ne piše −25. Da bi ova pumpa sama grijala kuću na −25 °C, i to s polazom od samo 35 °C, kuća bi na −14 °C smjela gubiti najviše 3,8 kW. Pumpa od "8 kW" za kuću od 3,8 kW.
+
+## Što je važnije, gubici ili polaz?
+
+Iz tablice se vidi nešto što se lako previdi: na samu snagu polaz utječe manje nego gubici. Kad se polaz spusti s 55 na 35 °C, granica se pomakne za samo 2 °C. Kad se gubici smanje s 8 na 5 kW, pomakne se za 9 °C.
+
+**Gubici odlučuju dokle pumpa može sama.** Ako vam pumpa ne stiže, manji gubici, na primjer izolacija tavana, pomoći će više nego veći radijatori.
+
+**Polaz odlučuje koliko to košta i gdje je granica rada.** Na −14 °C ova pumpa punom snagom ima COP 2,4 s polazom od 35 °C, a 1,7 s polazom od 55 °C. To je oko 40 % više struje za istu toplinu. A ako radijatori traže 65 °C, na pumpu po tablici možete računati samo do −10 °C, koliko god bila jaka. Koliki polaz trebaju vaši radijatori, možete izračunati u postu o [temperaturi vode u radijatorima](/temperatura-vode-u-radijatorima/).
+
+## Što se dogodi ispod te točke
+
+Ništa dramatično. Dok je unutar svojih granica rada, pumpa se ne ugasi, nego radi punom snagom, a razliku pokriva električni grijač ili drugi izvor. Ako ga nema, kuća se polako hladi. Kuća od 6 kW na −25 °C treba 7,9 kW, pumpa uz polaz od 35 °C daje 5,0 kW, pa nedostaje 2,9 kW.
+
+Zato po meni nema smisla kupovati veću pumpu zbog −25 °C koje možda nikad nećete vidjeti. Važno je da pokrije projektnu temperaturu, a za par najhladnijih noći postoji grijač. Je li vaša pumpa dovoljna, provjerite u postu o [snazi toplinske pumpe](/snaga-toplinske-pumpe/).
+
+## Ograničenja
+
+Brojke vrijede za jedan model, a kod drugih proizvođača pad može biti manji ili veći. Uzeo sam da je unutra 21 °C i da gubici rastu ravnomjerno s hladnoćom, bez sunca, ljudi i uređaja, pa je stvarna granica obično nešto niža. S druge strane, odmrzavanje oduzima dio učina, a tablica ne kaže koliko.
+
+> **Pravilo:** ne pitajte do koliko pumpa radi, nego koliko kilovata daje na vašoj projektnoj temperaturi, s vašom polaznom temperaturom.
