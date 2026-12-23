@@ -21,6 +21,8 @@ export const ICONS = {
   spremnik: `${grad}<rect x="30" y="8" width="40" height="84" rx="14" fill="url(#g)"/><rect x="30" y="8" width="40" height="84" rx="14" fill="none" stroke="${INK}" stroke-width="4"/><line x1="70" y1="22" x2="90" y2="22" stroke="${RED}" stroke-width="7" stroke-linecap="round"/><line x1="10" y1="78" x2="30" y2="78" stroke="${BLUE}" stroke-width="7" stroke-linecap="round"/><line x1="40" y1="40" x2="60" y2="40" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4" opacity=".8"/><line x1="40" y1="58" x2="60" y2="58" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4" opacity=".8"/>`,
   // masa: kuća kao baterija, toplina složena u konstrukciji, polako izlazi van
   masa: `<path d="M14 50 L50 18 L86 50" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="44" width="50" height="48" rx="3" fill="none" stroke="${INK}" stroke-width="5"/><rect x="33" y="78" width="34" height="8" rx="1.5" fill="${RED}"/><rect x="33" y="66" width="34" height="8" rx="1.5" fill="${RED}"/><rect x="33" y="54" width="34" height="8" rx="1.5" fill="${ORA}"/>${wave(91, 60, LBLUE)}`,
+  // presjek: učin pumpe raste s toplinom, potreba kuće raste s hladnoćom; kružić je bivalentna točka
+  presjek: `<path d="M12 10 L12 88 L92 88" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><line x1="24" y1="22" x2="88" y2="74" stroke="${BLUE}" stroke-width="9" stroke-linecap="round"/><line x1="24" y1="68" x2="88" y2="24" stroke="${RED}" stroke-width="9" stroke-linecap="round"/><circle cx="54" cy="47" r="11" fill="#f7f4ee" stroke="${INK}" stroke-width="5"/>`,
 } as const;
 
 export type IconName = keyof typeof ICONS;

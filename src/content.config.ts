@@ -13,7 +13,7 @@ const posts = defineCollection({
     tags: z.array(z.string()).default([]),
     // draft: true -> vidljivo samo u Netlify pregledu (deploy preview), ne na pravoj stranici
     draft: z.boolean().default(false),
-    // ikona na slici za dijeljenje: termometar | kuca | ciklus | radijator | deltat | zid | spremnik | masa
+    // ikona na slici za dijeljenje: termometar | kuca | ciklus | radijator | deltat | zid | spremnik | masa | presjek
     icon: z.enum(ICON_NAMES).default('termometar'),
   }),
 });
