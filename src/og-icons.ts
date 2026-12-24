@@ -23,6 +23,8 @@ export const ICONS = {
   masa: `<path d="M14 50 L50 18 L86 50" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="44" width="50" height="48" rx="3" fill="none" stroke="${INK}" stroke-width="5"/><rect x="33" y="78" width="34" height="8" rx="1.5" fill="${RED}"/><rect x="33" y="66" width="34" height="8" rx="1.5" fill="${RED}"/><rect x="33" y="54" width="34" height="8" rx="1.5" fill="${ORA}"/>${wave(91, 60, LBLUE)}`,
   // presjek: učin pumpe raste s toplinom, potreba kuće raste s hladnoćom; kružić je bivalentna točka
   presjek: `<path d="M12 10 L12 88 L92 88" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><line x1="24" y1="22" x2="88" y2="74" stroke="${BLUE}" stroke-width="9" stroke-linecap="round"/><line x1="24" y1="68" x2="88" y2="24" stroke="${RED}" stroke-width="9" stroke-linecap="round"/><circle cx="54" cy="47" r="11" fill="#f7f4ee" stroke="${INK}" stroke-width="5"/>`,
+  // takt: pali-gasi; crveno gore = pumpa radi, plavo dolje = stoji
+  takt: `<path d="M27 76 V26 M47 26 V76 M67 76 V26 M87 26 V76" stroke="${INK}" stroke-width="4"/><g fill="none" stroke-width="11" stroke-linecap="round"><path d="M8 76 H27 M47 76 H67 M87 76 H94" stroke="${BLUE}"/><path d="M27 26 H47 M67 26 H87" stroke="${RED}"/></g>`,
 } as const;
 
 export type IconName = keyof typeof ICONS;
