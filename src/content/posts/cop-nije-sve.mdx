@@ -1,0 +1,98 @@
+---
+title: COP nije sve
+description: Pumpa s COP-om 3,5 može raditi bolje od one s 4,5. Što je Carnotov COP, kako se računa i što vam postotak Carnota govori o vašoj toplinskoj pumpi.
+date: 2026-12-27
+icon: deltat
+tags: [toplinska pumpa, učinkovitost, mjerenje, kalkulator]
+draft: true
+---
+
+import Interaktivno from '../../components/Interaktivno.astro';
+
+"Moja pumpa ima COP 4,5, a tvoja samo 3,5." Zvuči kao da je sve rečeno. Ali ako prva grije na +7 °C s polazom od 35 °C, a druga na −2 °C s polazom od 40 °C, bolje zapravo radi druga.
+
+COP kaže koliko ste topline dobili za svaki kilovatsat struje. Ne kaže koliko je pumpi pritom bilo teško. Za to treba još jedan broj, a dugujemo ga Francuzu Sadiju Carnotu, koji je još 1824. pokazao da za ovakve strojeve postoji granica koju nijedan ne može prijeći.
+
+## Što je Carnotov COP
+
+Toplinska pumpa je kao pumpa za vodu, samo što diže toplinu. Uzima je na niskoj temperaturi vani i podiže na višu, u vodu za grijanje. Što je visina dizanja manja, to treba manje struje.
+
+**Carnotov COP** je najveći COP koji bi za tu visinu imao savršen stroj, bez trenja i ikakvih gubitaka. Ne ovisi o proizvođaču, plinu ni cijeni, nego samo o dvije temperature.
+
+## Kako se računa
+
+> Carnotov COP = T polaza / (T polaza − T vani)
+
+Jedina zamka je da gornja temperatura mora biti u kelvinima, dakle °C + 273. Primjer za 0 °C vani i polaz od 35 °C:
+
+- polaz: 35 + 273 = 308 K
+- razlika: 35 − 0 = 35 K
+- Carnotov COP: 308 / 35 = **8,8**
+
+Nijedna prava pumpa neće tu dati 8,8. Ako vaša daje 4, podijelite to dvoje: 4 / 8,8 = 45 %. To je **postotak Carnota**, odnosno koliko se pumpa približila savršenoj.
+
+Sad se vidi i zašto je druga pumpa s početka bolja:
+
+| | Vani | Polaz | COP | Carnotov COP | Postotak Carnota |
+|---|---|---|---|---|---|
+| Prva pumpa | +7 °C | 35 °C | 4,5 | 11,0 | 41 % |
+| Druga pumpa | −2 °C | 40 °C | 3,5 | 7,5 | **47 %** |
+
+Prva ima veći COP jer ima lakši posao.
+
+## Kako to izgleda na mojoj pumpi
+
+Uzeo sam četiri razdoblja iz prosinca, s moje aroTHERM plus od 8 kW:
+
+| Kada | Vani | Polaz | COP | Carnotov COP | Postotak Carnota |
+|---|---|---|---|---|---|
+| 3. 12. u 7 h, jak mraz | −12,7 °C | 39,9 °C | 2,4 | 6,0 | 41 % |
+| 3. 12. u 13 h | −0,3 °C | 35,1 °C | 4,1 | 8,7 | 47 % |
+| 20. 12. u 1 h, miran rad | 8,9 °C | 35,0 °C | **6,0** | 11,8 | **51 %** |
+| 20. 12. u 16 h, taktiranje | 12,4 °C | 34,0 °C | **6,0** | 14,2 | **42 %** |
+
+**Između prvog i trećeg reda COP je skočio dva i pol puta.** Pumpa pritom nije postala dva i pol puta bolja. Postotak Carnota narastao je s 41 na 51, a sve ostalo su napravile temperature.
+
+**Zadnja dva reda imaju isti COP.** Da gledam samo njega, rekao bih da je sve u redu. Ali poslijepodne je bilo tri i pol stupnja toplije, pa je COP trebao biti veći. Pumpa je tada [taktirala](/kako-toplinska-pumpa-taktira/), a noću je radila bez prekida. COP to nije pokazao, postotak Carnota jest.
+
+## Čemu to služi
+
+**Za usporedbu.** Dvije pumpe, dva mjeseca ili stanje prije i poslije neke promjene ne možete pošteno usporediti po COP-u ako vani nije bilo jednako. Po postotku Carnota možete puno bolje.
+
+**Za traženje problema.** Ako COP padne jer je zahladilo, to je normalno. Ako uz slične uvjete padne postotak Carnota, nešto se promijenilo: taktiranje, često odmrzavanje, prljav isparivač, premalo plina ili kompresor koji stalno radi na visokim okretajima.
+
+**Za odluku o polazu.** Formula pokazuje koliko vrijedi svaki stupanj. Uz 0 °C vani:
+
+| Polaz | Carnotov COP |
+|---|---|
+| 30 °C | 10,1 |
+| 35 °C | 8,8 |
+| 40 °C | 7,8 |
+| 45 °C | 7,1 |
+| 55 °C | 6,0 |
+
+Svaki stupanj nižeg polaza diže granicu za otprilike 2 do 3 %, a stvarni COP je uglavnom prati.
+
+## Koliki postotak je dobar
+
+Na [HeatpumpMonitoru](https://docs.openenergymonitor.org/heatpumpmonitor/prc_carnot.html), gdje ljudi javno objavljuju mjerenja svojih pumpi, većina sustava je između 45 i 55 %. Ali pazite, oni ne računaju s istim temperaturama kao ja gore. Plin u pumpi mora biti malo topliji od polaza i dosta hladniji od vanjskog zraka, pa polazu dodaju 2 stupnja, a od vanjske temperature oduzmu 6. Zbog toga isti rad kod njih ispadne kao veći postotak: mojih 41 % s mraza po njihovom računu je 47 %.
+
+Oba načina su u redu, samo ih nemojte miješati.
+
+## Izračunajte za svoju pumpu
+
+Upišite vanjsku temperaturu, polaz i COP iz istog razdoblja. Najbolje je uzeti sat ili dva mirnog rada, bez taktiranja i bez grijanja sanitarne vode, jer inače prosječni polaz ne znači puno.
+
+<Interaktivno src="/interaktivno/postotak-carnota.html" naslov="Koliki je vaš postotak Carnota?" visina={540} />
+
+## Ni Carnot nije sve
+
+Postotak Carnota ne plaća račun za struju. Pumpa koja s polazom od 55 °C radi na odličnih 50 % i dalje troši više od one koja s 35 °C radi na 45 %. Uz 0 °C vani to je COP 3,0 prema 4,0.
+
+Zato gledam oboje. **COP kaže koliko me grijanje košta. Postotak Carnota kaže je li za to kriva pumpa ili uvjeti u kojima radi.**
+
+## Ograničenja
+
+Nemam kalorimetar, nego se toplina računa iz podataka same pumpe. Trenutna snaga kojom sam se ovdje služio za cijeli prosinac daje COP oko 4,0, a brojač energije oko 3,3. Moji postoci su zato vjerojatno previsoki. Za usporedbu jednog sata s drugim su korisni, a za hvalisanje nisu. Osim toga, ovo su pojedinačni sati, a ne cijela sezona.
+
+> **Pravilo:** kad vam netko kaže svoj COP, pitajte koliko je bilo vani i koliki je bio polaz. Bez toga taj broj ne govori puno.

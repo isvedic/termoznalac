@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koliki je vaš postotak Carnota? · TermoZnalac</title>
+<style>
+:root{--ink:#1f1c18;--ink2:#5a544b;--rule:#e2dccf;--soft:#f7f4ee;--warm:#d4501c;--cold:#2f6fb3;--mono:ui-monospace,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:18px;font:16px/1.45 var(--sans);color:var(--ink);background:#fff}
+.ctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 24px}
+label{font-size:14px;color:var(--ink2)}
+label b{font:600 15px var(--mono);color:var(--ink);float:right}
+input{width:100%;height:32px;margin:0;accent-color:var(--cold);display:block}
+:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.say{font-size:21px;line-height:1.3;font-weight:600;margin:20px 0 4px;text-wrap:balance}
+.sub{color:var(--ink2);margin:0 0 10px;font-size:15px}
+.calc{font:14px/1.6 var(--mono);color:var(--ink2);background:var(--soft);border-radius:6px;padding:10px 12px}
+h2{font-size:16px;margin:20px 0 6px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.track{position:relative;height:26px;background:var(--soft);border-radius:4px;margin-right:44px}
+.bar{height:100%;background:#b9b1a3;border-radius:4px}
+.on .bar{background:var(--warm)}.on>span{font-weight:600}
+.val{position:absolute;top:3px;font:600 13px/20px var(--mono)}
+.note{font-size:13px;color:var(--ink2);margin:14px 0 0}
+@media(max-width:640px){.ctl{grid-template-columns:1fr}.say{font-size:19px}body{padding:14px}}
+</style>
+</head>
+<body>
+<div class="ctl">
+<label>Vanjska temperatura <b id="vo"></b><input type="range" id="o" min="-20" max="15" step="1" value="-2"></label>
+<label>Temperatura polaza <b id="vf"></b><input type="range" id="f" min="25" max="65" step="1" value="40"></label>
+<label>Izmjereni COP <b id="vc"></b><input type="range" id="c" min="1" max="8" step="0.1" value="3.5"></label>
+</div>
+<p class="say" id="say" aria-live="polite"></p>
+<p class="sub" id="sub"></p>
+<div class="calc" id="calc"></div>
+<div id="more">
+<h2>Koliki bi COP bio s drugim polazom, uz isti postotak</h2>
+<div id="bars"></div>
+</div>
+<p class="note">Računa se s temperaturom polaza i vanjskog zraka, kao u tekstu. HeatpumpMonitor polazu dodaje 2 stupnja, a od vanjske temperature oduzima 6, pa mu je postotak veći. Usporedba polaza pretpostavlja da postotak ostaje isti, što u stvarnosti vrijedi samo približno. Služi za razumijevanje, ne za projektiranje.</p>
+<script>
+{
+const $=i=>document.getElementById(i),n=(x,d=1)=>x.toFixed(d).replace('.',',').replace('-','−');
+const ideal=(f,o)=>(f+273.15)/(f-o);
+function draw(){
+ const o=+$('o').value,f=+$('f').value,c=+$('c').value;
+ $('vo').textContent=n(o,0)+' °C';$('vf').textContent=n(f,0)+' °C';$('vc').textContent=n(c);
+ const i=ideal(f,o),p=c/i,h=c/ideal(f+2,o-6),bad=h>=1;
+ const pc=n(p*100,0),hc=n(h*100,0);
+ $('say').textContent=bad?'Ovo nije moguće, provjerite mjerenje.':`Pumpa radi na ${pc} % Carnota.`;
+ $('sub').textContent=bad?`Uz ove temperature ni savršena pumpa ne bi imala COP ${n(c)}.`:
+  `Po računu HeatpumpMonitora to je ${hc} %, a većina sustava ondje je između 45 i 55 %. `+
+  (h<.45?'Vaš je ispod toga.':h<=.55?'Vaš je u tom rasponu.':h<=.65?'Vaš je iznad toga.':'Vaš je toliko iznad da prvo provjerite mjeri li se toplina točno.');
+ $('calc').textContent=`Carnotov COP = (${f} + 273) / (${f} − ${o<0?'('+n(o,0)+')':o}) = ${n(i)}. Vaš: ${n(c)} / ${n(i)} = ${pc} %`;
+ $('more').hidden=bad;
+ const F=[...new Set([30,35,40,45,50,55,f])].sort((a,b)=>a-b),m=Math.max(...F.map(x=>p*ideal(x,o)));
+ $('bars').innerHTML=F.map(x=>{const v=p*ideal(x,o),w=v/m*100;return`<div class="row ${x===f?'on':''}"><span>polaz ${x} °C</span><div class="track"><div class="bar" style="width:${w}%"></div><span class="val" style="left:calc(${w}% + 8px)">${n(v)}</span></div></div>`}).join('');
+}
+for(const i of['o','f','c'])$(i).oninput=draw;draw();
+}
+</script>
+<script>
+// javlja visinu stranici bloga da iframe nema unutarnji scroll
+(function(){const send=()=>parent.postMessage({tzHeight:Math.ceil(document.body.getBoundingClientRect().height)+2},'*');new ResizeObserver(send).observe(document.body);addEventListener('load',send);})();
+</script>
+</body>
+</html>
